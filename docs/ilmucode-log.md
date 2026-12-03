@@ -18,3 +18,4 @@ One line per feature: `<date> | <feature> | <tool that wrote it>`.
 2026-12-03 | lib/weather.ts Open-Meteo fetch + parser + 10-min cache per 0.01 deg grid (weather_cache or in-memory) + fixture tests | written by Claude Code (Anthropic)
 2026-12-03 | lib/spots.ts seed loader (verified only when checked), nearest spot by haversine, Waze/Google Maps links + tests | written by Claude Code (Anthropic)
 2026-12-03 | lib/auth.ts anonymous device token (Bearer 32 bytes hex/base64url, sha256 stored, anonymous when Supabase unconfigured) + tests | written by Claude Code (Anthropic)
+2026-12-03 | lib/ilmu/phrase.ts alert line + Kenapa? phrasing (ilmu-mini, guard, 140-char cap, BM/EN templates) + tests | written by Claude Code (Anthropic)
