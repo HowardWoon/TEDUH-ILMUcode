@@ -124,7 +124,7 @@ export function HoldToTalk({
         {recording ? t("releaseToSend", undefined, lang) : t("holdToTalk", undefined, lang)}
       </span>
       <span className="text-[13px] text-white/85">
-        {recording ? `${t("listening", undefined, lang)} ${elapsedSec}s` : "≤ 15 s · BM / EN / 中文"}
+        {recording ? `${t("listening", undefined, lang)} ${elapsedSec}s` : "≤ 15 s · BM / EN"}
       </span>
     </button>
   );
