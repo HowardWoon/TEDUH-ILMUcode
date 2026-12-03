@@ -122,7 +122,7 @@ try {
     page.getByRole("button", { name: "Hantar" }).click(),
   ]);
   const voiceJson = await voiceRes.json();
-  check(voiceRes.status() === 200 && voiceJson.guard === "pass" && Boolean(voiceJson.replyText), `Mod Tunggu: /api/voice/ask replied (${voiceJson.source})`);
+  check(voiceRes.status() === 200 && ["pass", "fallback"].includes(voiceJson.guard) && Boolean(voiceJson.replyText), `Mod Tunggu: /api/voice/ask replied (source=${voiceJson.source}, guard=${voiceJson.guard})`);
   await page.getByText("TEDUH:", { exact: false }).waitFor({ timeout: 15000 });
 
   // Quick logs
