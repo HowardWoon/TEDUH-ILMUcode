@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo_Black, Fira_Sans } from "next/font/google";
 import "./globals.css";
+import { BottomBar } from "@/components/BottomBar";
 
 const archivo = Archivo_Black({ weight: "400", subsets: ["latin"], variable: "--font-archivo-black", display: "swap" });
 const fira = Fira_Sans({ weight: ["400", "600", "700"], subsets: ["latin"], variable: "--font-fira", display: "swap" });
@@ -20,7 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="ms">
       <body className={`${archivo.variable} ${fira.variable} antialiased bg-bg text-ink`}>
-        <div className="mx-auto min-h-dvh w-full max-w-[480px]">{children}</div>
+        <div className="mx-auto min-h-dvh w-full max-w-[480px]">{children}<BottomBar /></div>
       </body>
     </html>
   );
