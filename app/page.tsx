@@ -201,7 +201,7 @@ export default function HariIni() {
         <>
           <div className="px-3"><RiskCard p={p} locationLabel={label} lang={lang} onPickLocation={() => settings.current?.showModal()} /></div>
           <RestStrip p={p} sim={sim} onSim={() => setSim((s) => !s)} lang={lang} />
-          <Stats p={p} lang={lang} sim={sim} />
+          <Stats p={p} lang={lang} sim={sim} onSim={() => setSim(true)} />
           <Tiles p={p} lang={lang} shiftActive={Boolean(shiftStart)} />
           <div className="mx-3 mt-2">
             <button

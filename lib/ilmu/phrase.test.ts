@@ -135,4 +135,9 @@ describe("phraseAlert / phraseExplain", () => {
     await expect(phraseAlert({ ...high, level: null }, "ms")).resolves.toMatchObject({ source: "template" });
     expect(callIlmu).not.toHaveBeenCalled();
   });
+
+  it("never calls ILMU for Low level; the fixed template is the alert", async () => {
+    await expect(phraseAlert({ ...high, level: "low" }, "en")).resolves.toMatchObject({ source: "template" });
+    expect(callIlmu).not.toHaveBeenCalled();
+  });
 });

@@ -44,6 +44,8 @@ const DOWNPLAY: RegExp[] = [
 
 /** "RM" must always be followed by an amount; a dropped figure is a broken reply, not a usable one. */
 const RM_WITHOUT_AMOUNT = /\bRM\b(?!\s?\d)/;
+/** An approximation qualifier must not attach to a temperature reading ("Rest about 25.3°C"). */
+const NONSENSE_QUALIFIER = /\b(about|lebih kurang|approximately|est\.)\s?-?\d+(?:\.\d+)?\s?°/i;
 
 function factsSayDangerous(facts: unknown): boolean {
   try {
@@ -58,6 +60,7 @@ export function guard(text: string, facts: unknown, fallback?: string): GuardRes
   if (!text.trim()) return fail("empty");
   for (const b of BANNED) if (b.test(text)) return fail(`banned:${b.source}`);
   if (RM_WITHOUT_AMOUNT.test(text)) return fail("rm_without_amount");
+  if (NONSENSE_QUALIFIER.test(text)) return fail("nonsense_qualifier");
   if (factsSayDangerous(facts)) {
     for (const d of DOWNPLAY) if (d.test(text)) return fail(`downplay:${d.source}`);
   }

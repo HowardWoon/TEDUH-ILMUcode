@@ -153,13 +153,17 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
   );
 }
 
-export function Stats({ p, lang = "ms", sim = false }: { p: TodayPayload; lang?: UiLang; sim?: boolean }) {
+export function Stats({ p, lang = "ms", sim = false, onSim }: { p: TodayPayload; lang?: UiLang; sim?: boolean; onSim?: () => void }) {
   const plan = p.plan;
   if (!plan) {
     return (
       <div className="mx-3 mt-2 rounded-[16px] bg-surface p-3 text-[14px] text-ink2">
         <p>{t("noPlan", undefined, lang)}</p>
-        {!sim && <p className="mt-1 text-[12px] text-teduh">{t("noPlanHint", undefined, lang)}</p>}
+        {!sim && onSim && (
+          <button type="button" onClick={onSim} className="mt-2 min-h-12 w-full rounded-[14px] bg-teduh font-bold text-white">
+            {t("trySimBtn", undefined, lang)}
+          </button>
+        )}
       </div>
     );
   }

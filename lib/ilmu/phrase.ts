@@ -240,6 +240,8 @@ async function phrase(kind: "alert" | "explain", f: PhraseFacts, lang: Lang, tem
   const fallback: Phrased = { text: guarded(template, f, lang), source: "template" };
   const lvl = f.level;
   if (lvl === null) return fallback; // nothing for ILMU to phrase when the risk cannot be confirmed
+  // Low risk has nothing worth rephrasing; the fixed template is safer than any model variation.
+  if (lvl === "low") return fallback;
   const feature = `phrase_${kind}`;
   const res = await callIlmu(
     feature,

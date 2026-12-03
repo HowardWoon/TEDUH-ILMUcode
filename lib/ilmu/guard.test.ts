@@ -75,6 +75,12 @@ describe("guard", () => {
     expect(guard("You lose about RM3.10 only.", facts).ok).toBe(true);
   });
 
+  it("rejects an approximation qualifier on a temperature ('Rest about 25.3°C')", () => {
+    expect(guard("Low level. Rest about 25.3°C.", facts).ok).toBe(false);
+    expect(guard("Rugi lebih kurang 41°C sekarang.", facts).ok).toBe(false);
+    expect(guard("Feels like 41°C. Rest at 14:15.", facts).ok).toBe(true);
+  });
+
   it("allows describing genuinely low heat when the facts are not dangerous", () => {
     const lowFacts = { risk: { level: "low", hiC: 28, tempC: 27 }, plan: { restStart: null, restEnd: null, expectedLossRM: null }, spot: { name: null, distanceM: null } };
     expect(guard("Heat risk is low. Drink water every hour.", lowFacts).ok).toBe(true);
