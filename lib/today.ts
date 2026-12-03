@@ -4,7 +4,7 @@ import { ageState, dataAgeMin, type AgeState } from "@/lib/dataAge";
 import { findArea } from "@/lib/areas";
 import { posterior, type HourlyRow } from "@/lib/earnings";
 import { projectExposure } from "@/lib/exposure";
-import { phraseAlert, phraseExplain, type Lang, type Phrased, type PhraseFacts } from "@/lib/ilmu/phrase";
+import { alertTemplate, explainTemplate, phraseAlert, type Lang, type Phrased, type PhraseFacts } from "@/lib/ilmu/phrase";
 import { planRest, type Slot } from "@/lib/rehat";
 import { assessRisk, LEVEL_LABEL, type EscalationReason, type Level } from "@/lib/risk";
 import { loadSpots, nearestSpot, type NearestSpot, type Spot } from "@/lib/spots";
@@ -191,9 +191,31 @@ const CANNOT_CONFIRM = {
   en: "Cannot confirm current heat risk",
 } as const;
 
+export type BuildTodayOpts = { skipPhrase?: boolean; noCache?: boolean };
+
+const ALERT_CACHE_TTL_MS = 10 * 60_000;
+const alertCache = new Map<string, { value: Phrased; expiresAt: number }>();
+
+async function getAlertLine(facts: PhraseFacts, lang: Lang, opts?: BuildTodayOpts): Promise<Phrased> {
+  if (opts?.skipPhrase) return { text: alertTemplate(facts, lang), source: "template" };
+  const useCache = !opts?.noCache && !process.env.VITEST;
+  const key = useCache ? `${lang}:${JSON.stringify(facts)}` : "";
+  if (useCache) {
+    const hit = alertCache.get(key);
+    if (hit && hit.expiresAt > Date.now()) return hit.value;
+  }
+  const res = await phraseAlert(facts, lang);
+  if (useCache) {
+    if (alertCache.size >= 200) alertCache.clear();
+    alertCache.set(key, { value: res, expiresAt: Date.now() + ALERT_CACHE_TTL_MS });
+  }
+  return res;
+}
+
 export async function buildToday(
   q: TodayQuery,
   input: { now: Date; weather: CachedWeather | null; earnings: HourlyRow[] | null; spots: readonly Spot[] },
+  opts?: BuildTodayOpts,
 ): Promise<TodayPayload> {
   const { date, min: nowMin } = mytClock(input.now);
   const ageMin = input.weather ? dataAgeMin(input.weather.fetchedAt, input.now) : null;
@@ -297,7 +319,9 @@ export async function buildToday(
     lossRM: plan?.expectedLossRM ?? null,
     spotName: spot?.name ?? null,
   };
-  const [alertLine, why] = await Promise.all([phraseAlert(facts, q.lang), phraseExplain(facts, q.lang)]);
+  const alertLine = await getAlertLine(facts, q.lang, opts);
+  // Keep initial /api/today fast; Kenapa? fetches /api/explain on demand when tapped.
+  const why: Phrased = { text: explainTemplate(facts, q.lang), source: "template" };
 
   return {
     simulated: q.simulate,
@@ -320,13 +344,18 @@ export async function buildToday(
 }
 
 /** Gathers weather (or the fixed SIMULASI noon) and builds the payload. Never throws on a weather failure. */
-export async function getToday(q: TodayQuery, earnings: HourlyRow[] | null, now: Date = new Date()): Promise<TodayPayload> {
+export async function getToday(
+  q: TodayQuery,
+  earnings: HourlyRow[] | null,
+  now: Date = new Date(),
+  opts?: BuildTodayOpts,
+): Promise<TodayPayload> {
   if (q.simulate) {
     const { date } = mytClock(now);
     const noon = new Date(`${date}T12:00:00+08:00`);
     const weather: CachedWeather = { grid: "simulated", fetchedAt: noon.toISOString(), weather: simulatedWeather(date) };
-    return buildToday(q, { now: noon, weather, earnings, spots: loadSpots() });
+    return buildToday(q, { now: noon, weather, earnings, spots: loadSpots() }, opts);
   }
   const weather = await getWeather(q.lat, q.lon, now);
-  return buildToday(q, { now, weather, earnings, spots: loadSpots() });
+  return buildToday(q, { now, weather, earnings, spots: loadSpots() }, opts);
 }

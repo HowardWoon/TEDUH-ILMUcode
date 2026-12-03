@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { t, type StringKey, type UiLang } from "@/lib/i18n";
 import type { Level } from "@/lib/risk";
 import type { TodayPayload } from "@/lib/today";
@@ -17,6 +17,40 @@ export function RiskCard({ p, locationLabel, lang = "ms" }: { p: TodayPayload; l
   const k = p.risk;
   const level = k.cannotConfirm ? null : k.level;
   const sun = sunWord(k.solarWm2);
+  const whyKey = `${lang}:${level}:${k.hiC}:${p.plan?.restStart ?? ""}:${p.spot?.name ?? ""}`;
+  const [fetchedWhy, setFetchedWhy] = useState<{ key: string; why: TodayPayload["why"] } | null>(null);
+  const activeWhy = fetchedWhy && fetchedWhy.key === whyKey ? fetchedWhy.why : p.why;
+
+  function openWhy() {
+    sheet.current?.showModal();
+    if (level === null || activeWhy.source === "ilmu") return;
+    fetch("/api/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lang,
+        facts: {
+          level,
+          hiC: k.hiC,
+          tempC: k.tempC,
+          rhPct: k.rhPct,
+          escalationReason: k.reason,
+          restStart: p.plan?.restStart ?? null,
+          restEnd: p.plan?.restEnd ?? null,
+          lossRM: p.plan?.expectedLossRM ?? null,
+          spotName: p.spot?.name ?? null,
+        },
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: TodayPayload["why"] | null) => {
+        if (data && typeof data.text === "string" && data.text.trim()) {
+          setFetchedWhy({ key: whyKey, why: data });
+        }
+      })
+      .catch(() => { /* keep synchronous template explanation */ });
+  }
+
   return (
     <section aria-label={t("tabToday", undefined, lang)} className={`canopy canopy-${level ?? "none"} px-4 pt-3 ${level === "very_high" ? "animate-pulse" : ""}`}>
       {p.simulated && <span className="chip-fact mb-2 inline-block px-3 py-0.5 text-[12px] font-bold">SIMULASI</span>}
@@ -41,14 +75,14 @@ export function RiskCard({ p, locationLabel, lang = "ms" }: { p: TodayPayload; l
       )}
       <div className="mt-2 flex items-center gap-2 rounded-[16px] bg-surface/95 p-1.5 pl-3 text-ink">
         <p className="flex-1 text-[14px] leading-snug">{p.alertLine.text}</p>
-        <button type="button" onClick={() => sheet.current?.showModal()} className="min-h-12 shrink-0 rounded-[14px] bg-teduh px-4 text-[15px] font-bold text-white">{t("why", undefined, lang)}</button>
+        <button type="button" onClick={openWhy} className="min-h-12 shrink-0 rounded-[14px] bg-teduh px-4 text-[15px] font-bold text-white">{t("why", undefined, lang)}</button>
       </div>
-      <WhySheet ref={sheet} p={p} lang={lang} />
+      <WhySheet ref={sheet} p={p} why={activeWhy} lang={lang} />
     </section>
   );
 }
 
-function WhySheet({ p, ref, lang }: { p: TodayPayload; ref: React.Ref<HTMLDialogElement>; lang: UiLang }) {
+function WhySheet({ p, why, ref, lang }: { p: TodayPayload; why: TodayPayload["why"]; ref: React.Ref<HTMLDialogElement>; lang: UiLang }) {
   const k = p.risk;
   const level = k.cannotConfirm ? null : k.level;
   const edges = [32.8, 39.4, 46.1].map((e) => (e / SCALE_MAX_C) * 100);
@@ -66,8 +100,8 @@ function WhySheet({ p, ref, lang }: { p: TodayPayload; ref: React.Ref<HTMLDialog
         {k.hiC !== null && <span aria-hidden="true" className="absolute -top-1.5 h-6 w-1.5 -translate-x-1/2 rounded bg-ink" style={{ left: `${scaleMarkerPct(k.hiC)}%` }} />}
       </div>
       <ul className="mt-1 flex justify-between text-[12px] text-ink2">{(["low", "caution", "high", "very_high"] as const).map((l) => <li key={l}>{t(LEVEL_KEY[l], undefined, lang)}</li>)}</ul>
-      <p className="mt-3 text-[15px] leading-snug">{p.why.text}</p>
-      <p className="mt-2 text-[12px] text-ink2">{t(String(p.why.source) === "ilmu" ? "whySourceIlmu" : "whySourceTemplate", undefined, lang)}</p>
+      <p className="mt-3 text-[15px] leading-snug">{why.text}</p>
+      <p className="mt-2 text-[12px] text-ink2">{t(String(why.source) === "ilmu" ? "whySourceIlmu" : "whySourceTemplate", undefined, lang)}</p>
       <form method="dialog" className="mt-4"><button className="min-h-12 w-full rounded-[14px] bg-teduh text-[16px] font-bold text-white">{t("understood", undefined, lang)}</button></form>
     </dialog>
   );

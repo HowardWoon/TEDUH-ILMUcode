@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   if (!body || !body.facts || typeof body.facts !== "object") {
     return Response.json({ error: "bad_body" }, { status: 400 });
   }
-  const lang: Lang = body.lang === "en" ? "en" : "ms";
+  const lang: Lang = body.lang === "en" || body.lang === "zh" || body.lang === "ta" ? body.lang : "ms";
   const res = await phraseExplain(body.facts, lang);
   return Response.json(res);
 }

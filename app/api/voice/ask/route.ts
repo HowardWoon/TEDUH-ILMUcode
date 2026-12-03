@@ -93,7 +93,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const today = await getToday(parsedQ.q, earnings);
+  const today = await getToday(parsedQ.q, earnings, undefined, { skipPhrase: true });
   let transcript = transcriptInput;
 
   if (audioFile) {
