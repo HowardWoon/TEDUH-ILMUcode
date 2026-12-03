@@ -32,7 +32,7 @@ export function HudStrip({ p, lang }: { p: TodayPayload | null; lang: UiLang }) 
         <p className="mt-2 flex items-center gap-1.5 text-[14px] text-white/90">
           <PinIcon size={16} />
           <span className="truncate">{p.spot.name}</span>
-          <span>· {p.spot.distanceM} m</span>
+          <span>· {p.spot.distanceM < 1000 ? t("distanceM", { n: Math.round(p.spot.distanceM) }, lang) : t("distanceKm", { n: (p.spot.distanceM / 1000).toFixed(1) }, lang)}</span>
         </p>
       )}
     </section>

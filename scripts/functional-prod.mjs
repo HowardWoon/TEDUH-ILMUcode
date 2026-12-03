@@ -70,7 +70,28 @@ try {
   const afterShiftText = await page.locator("main").innerText();
   check(/100%/.test(afterShiftText), "zh Start Shift: Heat Battery stays 100% on newly started shift");
 
-  // 5. SettingsSheet: switch to English (en) and verify immediate full switch
+  // 4b. Mod Tunggu in Chinese (zh) -> replies in Chinese, HudStrip + placeholder in Chinese
+  await page.getByRole("link", { name: "等单", exact: true }).click();
+  await page.waitForURL(`${BASE}/tunggu`, { timeout: 10000 });
+  const zhTungguText = await page.locator("main").innerText();
+  check(/按住说话/.test(zhTungguText) && /静音/.test(zhTungguText), "zh Mod Tunggu: button and controls in Chinese");
+  await page.getByPlaceholder("输入问题", { exact: false }).fill("什么时候可以休息");
+  const [zhVoiceRes] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/api/voice/ask") && r.request().method() === "POST"),
+    page.getByRole("button", { name: "发送" }).click(),
+  ]);
+  const zhVoiceJson = await zhVoiceRes.json();
+  check(zhVoiceRes.status() === 200 && /[\u4e00-\u9fff]{2,}/.test(zhVoiceJson.replyText) && !/\b(Tahap|Sekarang|Rehat|Minum)\b/i.test(zhVoiceJson.replyText), `zh Mod Tunggu: replied in Chinese (${zhVoiceJson.source})`);
+  await page.getByRole("link", { name: "今日", exact: true }).click();
+  await page.waitForURL(`${BASE}/`, { timeout: 10000 });
+
+  // 5. SettingsSheet: test cancel without saving doesn't change language, then switch to English (en)
+  await page.getByRole("button", { name: "设置" }).click();
+  await page.getByRole("button", { name: "EN" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 10000 });
+  check(/今日省钱休息/.test(await page.locator("main").innerText()), "Settings cancel: closing without Save preserves Chinese");
+
   await page.getByRole("button", { name: "设置" }).click();
   await page.getByRole("button", { name: "EN" }).click();
   await Promise.all([

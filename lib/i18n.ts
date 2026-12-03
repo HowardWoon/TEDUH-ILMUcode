@@ -168,6 +168,9 @@ const ms = {
   loggedRest: "Rehat dicatat. Bateri Bahang dicas semula.",
   youSaid: "Anda",
   teduhSaid: "TEDUH",
+  micUnsupported: "Mikrofon tidak disokong pada pelayar ini. Sila taip di bawah.",
+  micDenied: "Kebenaran mikrofon ditolak. Sila taip di bawah.",
+  holdLonger: "Tahan butang lebih lama (> 0.5 saat) untuk bercakap.",
 } as const;
 
 export type StringKey = keyof typeof ms;
@@ -339,6 +342,9 @@ const en: Record<StringKey, string> = {
   loggedRest: "Rest logged. Heat Battery recharged.",
   youSaid: "You",
   teduhSaid: "TEDUH",
+  micUnsupported: "Microphone is not supported here. Please type below.",
+  micDenied: "Microphone permission denied. Please type below.",
+  holdLonger: "Hold the button longer (> 0.5 s) while speaking.",
 };
 
 const zh: Record<StringKey, string> = {
@@ -508,6 +514,9 @@ const zh: Record<StringKey, string> = {
   loggedRest: "已记录休息，耐热电量已恢复。",
   youSaid: "您",
   teduhSaid: "TEDUH",
+  micUnsupported: "当前浏览器不支持麦克风，请在下方输入文字。",
+  micDenied: "麦克风权限被拒绝，请在下方输入文字。",
+  holdLonger: "请按住按钮超过 0.5 秒再说话。",
 };
 
 const ta: Record<StringKey, string> = {
@@ -677,6 +686,9 @@ const ta: Record<StringKey, string> = {
   loggedRest: "ஓய்வு பதிவு செய்யப்பட்டது. மின்கலம் நிரம்பியது.",
   youSaid: "நீங்கள்",
   teduhSaid: "TEDUH",
+  micUnsupported: "இந்த உலாவியில் மைக்ரோஃபோன் இல்லை. கீழே தட்டச்சு செய்யவும்.",
+  micDenied: "மைக்ரோஃபோன் அனுமதி மறுக்கப்பட்டது. கீழே தட்டச்சு செய்யவும்.",
+  holdLonger: "பேசும்போது பொத்தானை 0.5 வினாடிக்கு மேல் அழுத்திப் பிடிக்கவும்.",
 };
 
 export const STRINGS: Record<UiLang, Record<StringKey, string>> = { ms, en, zh, ta };

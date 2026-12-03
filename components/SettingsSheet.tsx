@@ -88,7 +88,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
   }
 
   return (
-    <dialog ref={ref} aria-label={t("settings", undefined, lang)} className="mt-auto mb-0 mx-auto max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[26px] bg-surface p-5 text-ink">
+    <dialog ref={ref} aria-label={t("settings", undefined, lang)} onClose={() => { setDraft(prefs); setConfirmDel(false); }} className="mt-auto mb-0 mx-auto max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[26px] bg-surface p-5 text-ink">
       <div className="flex items-center justify-between">
         <h2 className="text-[20px] font-bold">{t("settings", undefined, lang)}</h2>
         <form method="dialog"><button className="min-h-12 rounded-[14px] px-3 text-[15px] font-semibold text-ink2">{t("close", undefined, lang)}</button></form>

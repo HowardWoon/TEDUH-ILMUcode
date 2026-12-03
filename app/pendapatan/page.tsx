@@ -144,8 +144,8 @@ export default function PendapatanPage() {
         <button type="button" onClick={() => fileRef.current?.click()} className="min-h-12 rounded-[14px] border border-teduh bg-surface px-3 text-[15px] font-bold text-teduh">
           {t("uploadImage", undefined, lang)}
         </button>
-        <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void handleFile(e.target.files?.[0])} />
-        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => void handleFile(e.target.files?.[0])} />
+        <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void handleFile(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { void handleFile(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
 
       <p className="text-[13px] text-ink2">{t("cropTip", undefined, lang)}</p>

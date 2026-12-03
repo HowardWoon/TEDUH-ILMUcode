@@ -4,7 +4,11 @@ import { callIlmu, M } from "@/lib/ilmu/client";
 
 export type AsrLang = "ms" | "en" | "zh";
 
-const RIDER_PROMPT = "rehat, panas, order, Petronas, 7-Eleven, Foodpanda, Grab, minum, pening, teduh";
+const RIDER_PROMPT: Record<AsrLang, string> = {
+  ms: "rehat, panas, order, Petronas, 7-Eleven, Foodpanda, Grab, minum, pening, teduh",
+  en: "rest, hot, order, Petronas, 7-Eleven, Foodpanda, Grab, water, dizzy, shade",
+  zh: "休息, 热, 订单, Petronas, 7-Eleven, Foodpanda, Grab, 喝水, 头晕, 阴凉",
+};
 
 export function asrLangFor(lang: string): AsrLang {
   if (lang === "en") return "en";
@@ -27,7 +31,7 @@ export async function transcribeAudio(
         model: M.asr,
         file,
         language: lang,
-        prompt: RIDER_PROMPT,
+        prompt: RIDER_PROMPT[lang],
         response_format: "json",
       });
     },

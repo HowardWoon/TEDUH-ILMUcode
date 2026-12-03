@@ -34,8 +34,10 @@ export default function TungguPage() {
   }, []);
 
   const fetchToday = useCallback(async () => {
+    let activeFrom: string | null = null;
+    try { activeFrom = localStorage.getItem("teduh.shift"); } catch { activeFrom = null; }
     try {
-      const res = await fetch(todayUrl({ coords: null, simulate: false, prefs }), { cache: "no-store", headers: authHeaders() });
+      const res = await fetch(todayUrl({ coords: null, simulate: false, prefs, activeFrom }), { cache: "no-store", headers: authHeaders() });
       if (!res.ok) return;
       const p = (await res.json()) as TodayPayload;
       setToday(p);
