@@ -35,6 +35,11 @@ describe("todayUrl", () => {
       "/api/today?lat=3.123&lon=101.654&simulate=noon",
     );
   });
+  it("sends shift, rest and language from prefs; zh falls back to ms", () => {
+    const prefs = { shiftStart: "08:30", shiftEnd: "17:00", restMin: 20 as const, lang: "zh" as const };
+    expect(todayUrl({ coords: null, simulate: false, prefs })).toBe("/api/today?start=08%3A30&end=17%3A00&rest=20&lang=ms");
+    expect(todayUrl({ coords: null, simulate: false, prefs: { ...prefs, lang: "en" } })).toContain("lang=en");
+  });
 });
 
 describe("barHeights", () => {

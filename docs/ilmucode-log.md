@@ -29,3 +29,4 @@ One line per feature: `<date> | <feature> | <tool that wrote it>`.
 2026-12-03 | Playwright UI smoke check for Hari Ini (360/390, simulation) | written by Claude Code (Anthropic)
 2026-12-03 | Font wiring fix (Fira Sans body, Archivo Black display) and short default-area label | written by Claude Code (Anthropic)
 2026-12-03 | Unwell overlay: 999-first checklist, red urgent result, neutral rest advice, area-name share | written by Claude Code (Anthropic)
+2026-12-03 | Rider prefs (lib/prefs.ts) with validation; todayUrl sends shift/rest/lang | written by Claude Code (Anthropic)

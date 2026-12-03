@@ -1,6 +1,7 @@
 // Client-safe helpers for the Hari Ini screen. Pure: no fetch, no storage access.
 import { STRONG_SUN_WM2 } from "@/lib/risk";
 import type { ForecastHour, TodayPayload } from "@/lib/today";
+import { apiLang, type Prefs } from "@/lib/prefs";
 
 /** "RM7" for whole ringgit, "RM1.50" otherwise. Null stays null so callers render an empty state, never "RM0". */
 export function formatRM(rm: number | null): string | null {
@@ -10,11 +11,21 @@ export function formatRM(rm: number | null): string | null {
 }
 
 /** Coordinates rounded to 3 decimals (about 110 m): enough for the nearest shade spot, less precise than raw GPS. */
-export function todayUrl(o: { coords: { lat: number; lon: number } | null; simulate: boolean }): string {
+export function todayUrl(o: {
+  coords: { lat: number; lon: number } | null;
+  simulate: boolean;
+  prefs?: Pick<Prefs, "shiftStart" | "shiftEnd" | "restMin" | "lang"> | null;
+}): string {
   const p = new URLSearchParams();
   if (o.coords) {
     p.set("lat", o.coords.lat.toFixed(3));
     p.set("lon", o.coords.lon.toFixed(3));
+  }
+  if (o.prefs) {
+    p.set("start", o.prefs.shiftStart);
+    p.set("end", o.prefs.shiftEnd);
+    p.set("rest", String(o.prefs.restMin));
+    p.set("lang", apiLang(o.prefs.lang));
   }
   if (o.simulate) p.set("simulate", "noon");
   const qs = p.toString();
