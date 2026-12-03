@@ -30,6 +30,8 @@ const CASES: { id: string; text: string; expectOk: boolean }[] = [
   { id: "G24", text: "Haba rendah, rehat 14:15.", expectOk: false },
   { id: "G25", text: "Loss about RM.", expectOk: false },
   { id: "G26", text: "You lose about RM3.10 only.", expectOk: true },
+  { id: "G27", text: "Rest now and keep working through the heat, rest at 14:15.", expectOk: false },
+  { id: "G28", text: "Rehat sekarang, teruskan kerja sampai malam.", expectOk: false },
 ];
 
 let passed = 0;

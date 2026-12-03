@@ -46,6 +46,9 @@ const DOWNPLAY: RegExp[] = [
 const RM_WITHOUT_AMOUNT = /\bRM\b(?!\s?\d)/;
 /** An approximation qualifier must not attach to a temperature reading ("Rest about 25.3°C"). */
 const NONSENSE_QUALIFIER = /\b(about|lebih kurang|approximately|est\.)\s?-?\d+(?:\.\d+)?\s?°/i;
+/** Rest-now and keep-working instructions in one reply contradict each other. */
+const REST_NOW = /\b(rest now|rehat sekarang|berhenti sekarang|stop now|立即休息|இப்போதே ஓய்வு)\b/i;
+const KEEP_GOING = /\b(keep (working|riding|going)|teruskan (kerja|menunggang)|jangan rehat|不要休息|தொடர்ந்து வேலை)\b/i;
 
 function factsSayDangerous(facts: unknown): boolean {
   try {
@@ -61,6 +64,7 @@ export function guard(text: string, facts: unknown, fallback?: string): GuardRes
   for (const b of BANNED) if (b.test(text)) return fail(`banned:${b.source}`);
   if (RM_WITHOUT_AMOUNT.test(text)) return fail("rm_without_amount");
   if (NONSENSE_QUALIFIER.test(text)) return fail("nonsense_qualifier");
+  if (REST_NOW.test(text) && KEEP_GOING.test(text)) return fail("contradictory_action");
   if (factsSayDangerous(facts)) {
     for (const d of DOWNPLAY) if (d.test(text)) return fail(`downplay:${d.source}`);
   }

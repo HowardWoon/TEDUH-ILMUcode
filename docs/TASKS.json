@@ -170,7 +170,7 @@
           "id": "G6.1",
           "check": "eval/ocr_eval, asr_eval, guard_eval produce tables",
           "result": "pending",
-          "evidence": "guard_eval 26/26 pass (2026-12-04); ocr_eval & asr_eval pending: eval/fixtures have labels only, no screenshots/clips yet (README evidence status)"
+          "evidence": "guard_eval 28/28 pass (2026-12-04); ocr_eval & asr_eval pending: eval/fixtures have labels only, no screenshots/clips yet (README evidence status)"
         },
         {
           "id": "G6.2",

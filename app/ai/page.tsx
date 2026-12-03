@@ -158,7 +158,7 @@ export default function AiPage() {
       <section className="space-y-1.5 rounded-[18px] bg-surface p-3.5 text-[14px]">
         <h2 className="text-[16px] font-bold">{t("aiEvalTitle", undefined, lang)}</h2>
         <ul className="list-disc space-y-1 pl-5 text-ink2">
-          <li><code>eval/guard_eval.ts</code> — 26 kes adversarial pengawal halusinasi</li>
+          <li><code>eval/guard_eval.ts</code> — 28 kes adversarial pengawal halusinasi</li>
           <li><code>eval/ocr_eval.ts</code> — ketepatan OCR tangkapan skrin (<code>eval/fixtures/ocr/</code>)</li>
           <li><code>eval/asr_eval.ts</code> — kadar ralat perkataan & intent ASR (<code>eval/fixtures/asr/</code>)</li>
           <li><code>prompts/vision-earnings.v1.md</code>, <code>agent.v1.md</code>, <code>alert.v1.md</code>, <code>explain.v1.md</code></li>

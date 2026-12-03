@@ -3,7 +3,7 @@ import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
 const URL = process.env.TEDUH_URL ?? "http://localhost:3000";
-const LEVEL_WORDS = /Rendah|Berhati-hati|Bahaya|Tidak dapat sahkan/;
+const LEVEL_WORDS = /Rendah|Berhati-hati|Bahaya|Tidak dapat sahkan|Low|Caution|Danger|Cannot confirm/;
 mkdirSync(".scratch", { recursive: true });
 
 const browser = await chromium.launch();
@@ -17,8 +17,8 @@ async function runHome(width, height, shot, toggleSim) {
   const canopy = page.locator("section.canopy");
   await canopy.waitFor({ timeout: 20000 });
   if (toggleSim) {
-    await page.getByRole("button", { name: "Simulasi Tengahari" }).click();
-    await page.getByText("SIMULASI:", { exact: false }).first().waitFor({ timeout: 20000 });
+    await page.getByRole("button", { name: /^(Simulasi Tengahari|Noon Simulation)$/ }).click();
+    await page.getByText(/SIMULASI|SIMULATED/, { exact: false }).first().waitFor({ timeout: 20000 });
   }
   const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
   check(sw <= iw, `${width}x${height}${toggleSim ? " sim" : ""}: no horizontal scroll (${sw} <= ${iw})`);
@@ -41,8 +41,8 @@ async function checkAiGuard() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.goto(`${URL}/ai`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Uji Guard" }).click();
-  await page.getByText("DITOLAK (REJECTED)", { exact: false }).waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: /^(Uji Guard|Test Guard)$/ }).click();
+  await page.getByText(/DITOLAK|REJECTED/, { exact: false }).waitFor({ timeout: 10000 });
   check(true, "/ai: guard tester rejected unsafe/invented string");
   await ctx.close();
 }
@@ -73,11 +73,11 @@ try {
   await runHome(390, 844, "hari-ini-390.png", false);
   await runHome(360, 780, "hari-ini-360.png", false);
   await runHome(390, 844, "hari-ini-sim.png", true);
-  await checkRoute("/pendapatan", "Pendapatan anda");
-  await checkRoute("/tunggu", "Tahan untuk cakap");
-  await checkRoute("/mula", "Bahasa");
+  await checkRoute("/pendapatan", /Pendapatan anda|Your earnings/);
+  await checkRoute("/tunggu", /Tahan untuk cakap|Hold to talk/);
+  await checkRoute("/mula", /Bahasa|Language/);
   await checkRoute("/demo", "SIMULASI");
-  await checkRoute("/privasi", "Privasi");
+  await checkRoute("/privasi", /Privasi|Privacy/);
   await checkAiGuard();
   await overlay();
 } catch (e) {

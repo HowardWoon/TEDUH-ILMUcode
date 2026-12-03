@@ -7,7 +7,12 @@
 - **Demo Video (≤ 2:00):** _Pending final recording_
 - **Built for:** Malaysian food-delivery rider
 
-> **Evidence status (honest, updated 2026-12-03):** Real User profile, consent, screenshots and
+> **Verification & evidence docs:** `docs/TRUTH_LEDGER.md` (claim-by-claim status with commands),
+> `docs/ORIGINALITY.md` (named, sourced benchmark winners), `docs/USER_VALIDATION_KIT.md` (field
+> protocol), `docs/LANGUAGE_REVIEW.md` (native-speaker review checklist — languages are
+> machine-guarded, human review pending).
+
+> **Evidence status (honest, updated 2026-12-04):** Real User profile, consent, screenshots and
 > field usage logs are **not yet collected** — they are pending, not done. OCR/ASR fixtures contain
 > labels only (no media yet), so those evals are unrun. Monte Carlo results are synthetic (SIMULATED).
 > Eligibility: substantial parts of the build were written with Claude Code and Google Antigravity
@@ -54,7 +59,7 @@ See [`docs/risk-model.md`](docs/risk-model.md) for the exact NOAA Heat Index equ
 ---
 
 ## Evaluation & Monte Carlo
-- **Hallucination Guard (`npm run eval:guard`):** 26/26 adversarial cases passed (rejects invented numbers, safety verdicts, downplayed Danger, `RM` without amounts, nonsense qualifiers like "about 25°C").
+- **Hallucination Guard (`npm run eval:guard`):** 28/28 adversarial cases passed (rejects invented numbers, safety verdicts, downplayed Danger, `RM` without amounts, nonsense qualifiers like "about 25°C", and contradictory rest/keep-working advice).
 - **OCR (`npm run eval:ocr`) & ASR (`npm run eval:asr`):** Run against `eval/fixtures/{ocr,asr}/` once Real User screenshots and clips are placed.
 - **Monte Carlo (`analysis/monte_carlo_rehat_murah.py`):** **SIMULATED** synthetic weather/shift model (`seed=42`); outputs in `analysis/mc_results_SIMULATED.csv` and `analysis/*.png`.
 

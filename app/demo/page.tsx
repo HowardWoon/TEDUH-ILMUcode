@@ -2,11 +2,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { authHeaders } from "@/lib/deviceToken";
-import { t, type UiLang } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { posterior, type HourlyRow } from "@/lib/earnings";
 import { planRest, type Slot } from "@/lib/rehat";
 import { assessRisk } from "@/lib/risk";
-import { SIM_WEATHER } from "@/lib/today";
 import type { TodayPayload } from "@/lib/today";
 import { usePrefs } from "@/lib/usePrefs";
 import { EarningsCurve } from "@/components/EarningsCurve";
@@ -24,17 +23,30 @@ const SHIFT_START_MIN = 10 * 60;
 const SHIFT_END_MIN = 21 * 60;
 const SLOT_MIN = 5;
 
+/**
+ * Time-varying simulated weather for the demo: a realistic Klang Valley hot day. Morning warms
+ * from 29°C, peaks 34°C at 14:00, cools toward evening — so the rest plan genuinely moves with
+ * the heat curve instead of a flat 34°C all day.
+ */
+function simWeatherAt(hour: number): { tempC: number; rhPct: number; solarWm2: number } {
+  const phase = Math.max(0, Math.min(1, (hour - 6) / 8)); // 6:00-14:00 ramp
+  const tempC = hour < 14 ? 29 + 5 * phase : Math.max(30, 34 - (hour - 14) * 0.6);
+  const rhPct = Math.round(Math.max(52, Math.min(88, 92 - (tempC - 26) * 5)));
+  const solarWm2 = hour >= 17 ? 350 : 750;
+  return { tempC: Math.round(tempC * 10) / 10, rhPct, solarWm2 };
+}
+
 /** Same computation as the production /api/today path, run locally on synthetic inputs. */
 function linkedPlan() {
   const post = posterior(SYNTHETIC_EARNINGS);
   const slots: Slot[] = [];
   for (let m = SHIFT_START_MIN; m + SLOT_MIN <= SHIFT_END_MIN; m += SLOT_MIN) {
     const h = Math.floor(m / 60);
-    const a = assessRisk({ ...SIM_WEATHER, newWorker: false });
+    const a = assessRisk({ ...simWeatherAt(h), newWorker: false });
     const rm = post.hours[h].rmPerHour;
     slots.push({ startMin: m, hiC: a.hiC, level: a.level, rmPerHour: rm });
   }
-  // demo shows the noon scenario: plan as if "now" is just before the high window
+  // demo shows the mid-morning scenario: plan as if "now" is just before the heat builds
   const plan = planRest({ slots, nowMin: 11 * 60 + 30, restMin: 30 });
   return { post, plan };
 }
@@ -131,7 +143,7 @@ export default function DemoPage() {
   return (
     <main className="space-y-3 px-3 pt-4 pb-8">
       <p role="status" className="rounded-[14px] bg-[#FFF4CC] px-3 py-2 text-[14px] font-bold text-[#0F2A23]">
-        SIMULASI / SIMULATED — 34°C, 60% RH, 750 W/m² → HI ≈ 42.2°C
+        SIMULASI / SIMULATED — hot Klang Valley day: 29°C morning → 34°C peak → evening cool (weather varies by hour)
       </p>
 
       <div className="flex items-center justify-between">

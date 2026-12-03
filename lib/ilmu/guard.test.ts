@@ -75,6 +75,12 @@ describe("guard", () => {
     expect(guard("You lose about RM3.10 only.", facts).ok).toBe(true);
   });
 
+  it("rejects contradictory rest/keep-working instructions in one reply", () => {
+    expect(guard("Rest now and keep working through the heat, rest at 14:15.", facts).ok).toBe(false);
+    expect(guard("Rehat sekarang, teruskan kerja sampai malam.", facts).ok).toBe(false);
+    expect(guard("Rest now. Drink water.", facts).ok).toBe(true);
+  });
+
   it("rejects an approximation qualifier on a temperature ('Rest about 25.3°C')", () => {
     expect(guard("Low level. Rest about 25.3°C.", facts).ok).toBe(false);
     expect(guard("Rugi lebih kurang 41°C sekarang.", facts).ok).toBe(false);
