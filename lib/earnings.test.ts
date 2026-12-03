@@ -69,7 +69,7 @@ describe("posterior (Gamma-Poisson, α0=2, β0=1)", () => {
     expect(p.hours[12]).toEqual({ hour: 12, alpha: 2, beta: 1, ordersPerHour: 2, rmPerHour: null });
   });
 
-  it("updates α with orders and β with days; RM/h = λ × mean fare", () => {
+  it("updates α with orders and β with the hour's own days; RM/h = λ × mean fare", () => {
     const p = posterior([
       { date: "2026-12-02", hour: 12, orders: 3, rm: 18 },
       { date: "2026-12-02", hour: 13, orders: 1, rm: 6 },
@@ -78,7 +78,8 @@ describe("posterior (Gamma-Poisson, α0=2, β0=1)", () => {
     expect(p.meanFareRM).toBe(6);
     expect(p.hours[12]).toEqual({ hour: 12, alpha: 5, beta: 2, ordersPerHour: 2.5, rmPerHour: 15 });
     expect(p.hours[13]).toMatchObject({ alpha: 3, beta: 2, ordersPerHour: 1.5, rmPerHour: 9 });
-    expect(p.hours[10]).toMatchObject({ alpha: 2, beta: 2, ordersPerHour: 1, rmPerHour: 6 });
+    // hour 10 was never uploaded: prior only, RM unknown
+    expect(p.hours[10]).toMatchObject({ alpha: 2, beta: 1, ordersPerHour: 2, rmPerHour: null });
   });
 
   it("counts distinct dates as days", () => {
@@ -88,5 +89,32 @@ describe("posterior (Gamma-Poisson, α0=2, β0=1)", () => {
     ]);
     expect(p.days).toBe(2);
     expect(p.hours[12]).toMatchObject({ alpha: 8, beta: 3 });
+  });
+
+  it("hours the rider never uploaded are unknown (null), not low estimates", () => {
+    // lunch-only uploads: evening hours must not be priced as cheap rest slots
+    const p = posterior([
+      { date: "2026-12-01", hour: 11, orders: 2, rm: 13.4 },
+      { date: "2026-12-01", hour: 12, orders: 3, rm: 21 },
+      { date: "2026-12-01", hour: 13, orders: 3, rm: 19.5 },
+    ]);
+    expect(p.days).toBe(1);
+    expect(p.hours[12]).toMatchObject({ rmPerHour: expect.any(Number) });
+    expect(p.hours[12].rmPerHour).toBeGreaterThan(0);
+    for (const h of [18, 19, 20]) {
+      expect(p.hours[h].rmPerHour).toBeNull();
+      expect(p.hours[h].beta).toBe(1);
+    }
+  });
+
+  it("β_h counts only days the hour actually appears", () => {
+    const p = posterior([
+      { date: "2026-12-01", hour: 12, orders: 3, rm: 18 },
+      { date: "2026-12-02", hour: 18, orders: 4, rm: 24 },
+    ]);
+    expect(p.days).toBe(2);
+    expect(p.hours[12]).toMatchObject({ beta: 2 });
+    expect(p.hours[18]).toMatchObject({ beta: 2 });
+    expect(p.hours[10]).toMatchObject({ beta: 1, rmPerHour: null });
   });
 });

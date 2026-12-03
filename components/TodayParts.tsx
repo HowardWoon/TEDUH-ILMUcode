@@ -109,6 +109,7 @@ function WhySheet({ p, why, ref, lang }: { p: TodayPayload; why: TodayPayload["w
       <ul className="mt-1 flex justify-between text-[12px] text-ink2">{(["low", "caution", "high", "very_high"] as const).map((l) => <li key={l}>{t(LEVEL_KEY[l], undefined, lang)}</li>)}</ul>
       <p className="mt-3 text-[15px] leading-snug">{why.text}</p>
       <p className="mt-2 text-[12px] text-ink2">{t(String(why.source) === "ilmu" ? "whySourceIlmu" : "whySourceTemplate", undefined, lang)}</p>
+      {level !== null && <p className="mt-1 text-[12px] leading-snug text-ink2">{t("hiLimitation", undefined, lang)}</p>}
       <form method="dialog" className="mt-4"><button className="min-h-12 w-full rounded-[14px] bg-teduh text-[16px] font-bold text-white">{t("understood", undefined, lang)}</button></form>
     </dialog>
   );
@@ -193,12 +194,14 @@ export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload
     : draining && level
       ? t("batteryDrain", { level: t(LEVEL_KEY[level], undefined, lang) }, lang)
       : t("batteryRecharge", undefined, lang);
+  // Words, not numbers: a precise percentage reads like a body measurement, which this heuristic is not.
+  const batteryWord = pct >= 75 ? "batteryOk" : pct >= 50 ? "batteryWarm" : pct >= 25 ? "batteryTired" : "batteryDrained";
   return (
     <div className="mx-3 mt-2 grid grid-cols-2 gap-2">
       <div className="rounded-[18px] bg-surface p-2.5">
         <h3 className="text-[13px] font-semibold text-ink2">{t("battery", undefined, lang)}</h3>
-        <b className="font-[family-name:var(--font-display)] text-[22px]">{pct}%</b>
-        <div className="mt-1 h-2.5 rounded-full bg-line"><div className="h-full rounded-full bg-teduh" style={{ width: `${pct}%` }} /></div>
+        <b className="font-[family-name:var(--font-display)] text-[22px]">{t(batteryWord, undefined, lang)}</b>
+        <div aria-hidden="true" className="mt-1 h-2.5 rounded-full bg-line"><div className="h-full rounded-full bg-teduh" style={{ width: `${pct}%` }} /></div>
         <p className="mt-1 text-[12px] leading-tight text-ink2">{batteryHint}</p>
       </div>
       <div className="rounded-[18px] bg-surface p-2.5">

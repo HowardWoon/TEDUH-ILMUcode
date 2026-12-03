@@ -5,7 +5,7 @@ import type { ToolTraceItem } from "./tools";
 
 export type FallbackLang = "ms" | "en" | "zh" | "ta";
 
-const SYMPTOM_RE = /\b(pening|pitam|pengsan|muntah|sakit kepala|keliru|dizzy|faint|vomit|headache|confused|nausea)\b|头晕|恶心|想吐|晕倒|மயக்கம்|வாந்தி/i;
+const SYMPTOM_RE = /\b(pening|pitam|pengsan|muntah|loya|lemah|kejang|sakit kepala|kepala berat|keliru|dizzy|faint|vomit|headache|confused|nausea|cramp|weak)\b|头晕|恶心|想吐|晕倒|抽筋|மயக்கம்|வாந்தி/i;
 
 export function detectSymptom(text: string): boolean {
   return SYMPTOM_RE.test(text);

@@ -66,17 +66,31 @@ describe("buildToday", () => {
   });
 
   it("uses the rider's earnings: expected RM/hour, loss of the chosen rest and the busy-time comparison", async () => {
+    // two days of uploads covering every forecast hour (12-16), as a regular rider would
+    const day = (date: string, hours: [number, number, number][]) => hours.map(([hour, orders, rm]) => ({ date, hour, orders, rm }));
+    const earnings = [
+      ...day("2026-12-01", [[12, 4, 28], [13, 1, 7], [14, 0, 0], [15, 2, 12], [16, 3, 18]]),
+      ...day("2026-12-02", [[12, 3, 21], [13, 2, 14], [14, 1, 6], [15, 1, 7], [16, 2, 13]]),
+    ];
+    const t = await buildToday(base, { now: NOW, weather: weatherAt("2026-12-03T05:47:00Z"), earnings, spots });
+    expect(t.forecast.every((f) => typeof f.expRmPerHour === "number")).toBe(true);
+    expect(t.plan?.basis).toBe("posterior_2_days");
+    expect(t.plan?.expectedLossRM).not.toBeNull();
+    expect(t.plan!.busyLossRM!).toBeGreaterThanOrEqual(t.plan!.expectedLossRM!);
+    expect(t.alertLine.text).toMatch(/You lose about RM\d+\.\d\d only\.$/);
+  });
+
+  it("sparsely uploaded hours stay null and do not bend the rest plan", async () => {
+    // lunch-only uploads: evening hours are unknown, not cheap
     const earnings = [
       { date: "2026-12-01", hour: 12, orders: 4, rm: 28 },
       { date: "2026-12-01", hour: 13, orders: 1, rm: 7 },
       { date: "2026-12-01", hour: 14, orders: 0, rm: 0 },
     ];
     const t = await buildToday(base, { now: NOW, weather: weatherAt("2026-12-03T05:47:00Z"), earnings, spots });
-    expect(t.forecast.every((f) => typeof f.expRmPerHour === "number")).toBe(true);
-    expect(t.plan?.basis).toBe("posterior_1_days");
-    expect(t.plan?.expectedLossRM).not.toBeNull();
-    expect(t.plan!.busyLossRM!).toBeGreaterThanOrEqual(t.plan!.expectedLossRM!);
-    expect(t.alertLine.text).toMatch(/You lose about RM\d+\.\d\d only\.$/);
+    expect(t.forecast.find((f) => f.hour === "15:00")?.expRmPerHour).toBeNull();
+    expect(t.forecast.find((f) => f.hour === "16:00")?.expRmPerHour).toBeNull();
+    expect(t.plan?.restStart).toBe("14:00"); // still the safest hot-window choice, not a fake-cheap evening slot
   });
 
   it("marks 31-60 min old data as stale but still shows the level", async () => {

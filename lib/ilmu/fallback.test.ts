@@ -15,6 +15,10 @@ describe("symptom detection and keyword fallback", () => {
     expect(detectSymptom("I feel dizzy and faint")).toBe(true);
     expect(detectSymptom("头晕想吐")).toBe(true);
     expect(detectSymptom("bila boleh rehat")).toBe(false);
+    expect(detectSymptom("loya je rasa")).toBe(true);
+    expect(detectSymptom("badan lemah sangat")).toBe(true);
+    expect(detectSymptom("kaki kejang")).toBe(true);
+    expect(detectSymptom("kepala berat ni")).toBe(true);
   });
 
   it("answers rest questions with code numbers and passes guard", () => {

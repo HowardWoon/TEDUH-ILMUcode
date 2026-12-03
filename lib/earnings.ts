@@ -58,25 +58,40 @@ export function hourlyTotals(rows: readonly OrderRow[]): { hour: number; orders:
 }
 
 /**
- * Posterior per hour of day: α_h = α0 + Σ orders_h, β_h = β0 + d (d = distinct dates).
- * Expected RM/h = (α_h/β_h) × mean fare; RM is null until at least one order exists.
+ * Posterior per hour of day: α_h = α0 + Σ orders_h, β_h = β0 + d_h (d_h = distinct dates on
+ * which hour h actually appears in the data, i.e. hours the rider plausibly worked).
+ * Expected RM/h = (α_h/β_h) × mean fare; RM is null for hours with no recorded days — an
+ * hour the rider never uploaded must not be treated as "worked but earned nothing", which
+ * would systematically understate that hour and bend the rest plan toward it.
  */
 export function posterior(rows: readonly HourlyRow[]) {
-  const days = new Set(rows.map((r) => r.date)).size;
   const ordersByHour = new Array<number>(24).fill(0);
+  const daysByHour = new Array<number>(24).fill(0);
+  const daysByHourSet = Array.from({ length: 24 }, () => new Set<string>());
   let totalOrders = 0;
   let totalSen = 0;
   for (const r of rows) {
+    if (!daysByHourSet[r.hour].has(r.date)) {
+      daysByHourSet[r.hour].add(r.date);
+      daysByHour[r.hour] += 1;
+    }
     ordersByHour[r.hour] += r.orders;
     totalOrders += r.orders;
     totalSen += toSen(r.rm);
   }
+  const days = new Set(rows.map((r) => r.date)).size;
   const meanFareRM = totalOrders > 0 ? totalSen / 100 / totalOrders : null;
   const hours: HourPosterior[] = ordersByHour.map((orders, hour) => {
     const alpha = PRIOR_ALPHA + orders;
-    const beta = PRIOR_BETA + days;
+    const beta = PRIOR_BETA + daysByHour[hour];
     const ordersPerHour = alpha / beta;
-    return { hour, alpha, beta, ordersPerHour, rmPerHour: meanFareRM === null ? null : ordersPerHour * meanFareRM };
+    return {
+      hour,
+      alpha,
+      beta,
+      ordersPerHour,
+      rmPerHour: meanFareRM === null || daysByHour[hour] === 0 ? null : ordersPerHour * meanFareRM,
+    };
   });
   return { days, meanFareRM, hours };
 }

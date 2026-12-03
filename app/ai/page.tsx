@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { t } from "@/lib/i18n";
+import { usePrefs } from "@/lib/usePrefs";
 
 type StatsPayload = {
   configured: boolean;
@@ -37,6 +39,8 @@ const MODEL_MAP = [
 ];
 
 export default function AiPage() {
+  const { prefs } = usePrefs();
+  const lang = prefs.lang;
   const [stats, setStats] = useState<StatsPayload | null>(null);
   const [statsError, setStatsError] = useState(false);
   const [testText, setTestText] = useState("Sekarang 45°C, selamat untuk bekerja");
@@ -72,12 +76,12 @@ export default function AiPage() {
   return (
     <main className="space-y-4 px-3 pt-4 pb-8">
       <div className="flex items-center justify-between">
-        <h1 className="font-[family-name:var(--font-display)] text-[24px]">Ketelusan AI (/ai)</h1>
-        <Link href="/" className="text-[14px] font-bold text-teduh underline">Hari Ini</Link>
+        <h1 className="font-[family-name:var(--font-display)] text-[24px]">{t("aiTitle", undefined, lang)}</h1>
+        <Link href="/" className="text-[14px] font-bold text-teduh underline">{t("tabToday", undefined, lang)}</Link>
       </div>
 
       <section className="rounded-[18px] bg-surface p-3.5">
-        <h2 className="text-[16px] font-bold">Kod menentukan nombor · ILMU bertutur</h2>
+        <h2 className="text-[16px] font-bold">{t("aiIntroTitle", undefined, lang)}</h2>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-[12px]">
             <thead className="bg-bg font-bold text-ink2">
@@ -103,19 +107,19 @@ export default function AiPage() {
       </section>
 
       <section className="space-y-2 rounded-[18px] bg-surface p-3.5">
-        <h2 className="text-[16px] font-bold">Statistik Langsung 24 Jam (ilmu_logs)</h2>
+        <h2 className="text-[16px] font-bold">{t("aiStatsTitle", undefined, lang)}</h2>
         {stats ? (
           <div className="grid grid-cols-2 gap-2 text-[14px]">
-            <div className="rounded-[12px] bg-bg p-2.5"><b>{stats.stats.calls}</b> panggilan</div>
-            <div className="rounded-[12px] bg-bg p-2.5"><b>{stats.stats.fallbackRatePct}%</b> kadar fallback</div>
+            <div className="rounded-[12px] bg-bg p-2.5"><b>{stats.stats.calls}</b> {t("aiCalls", undefined, lang)}</div>
+            <div className="rounded-[12px] bg-bg p-2.5"><b>{stats.stats.fallbackRatePct}%</b> {t("aiFallbackRate", undefined, lang)}</div>
             <div className="rounded-[12px] bg-bg p-2.5">p50: <b>{stats.stats.p50Ms ?? "–"} ms</b></div>
             <div className="rounded-[12px] bg-bg p-2.5">p95: <b>{stats.stats.p95Ms ?? "–"} ms</b></div>
           </div>
         ) : statsError ? (
           <div className="rounded-[12px] bg-bg p-3 text-[13px]">
-            <p className="font-semibold">Statistik gagal dimuatkan. Data langsung memerlukan sambungan.</p>
+            <p className="font-semibold">{t("aiStatsFail", undefined, lang)}</p>
             <button type="button" onClick={() => void fetchStats()} className="mt-2 min-h-12 w-full rounded-[12px] bg-teduh font-bold text-white">
-              Cuba lagi
+              {t("retry", undefined, lang)}
             </button>
           </div>
         ) : (
@@ -123,7 +127,7 @@ export default function AiPage() {
         )}
         {stats?.lastVoiceTurn && (
           <div className="rounded-[12px] bg-bg p-3 text-[13px]">
-            <p className="font-bold">Pusingan suara terakhir (tanpa identiti):</p>
+            <p className="font-bold">{t("aiLastTurn", undefined, lang)}</p>
             <p>Transkrip: {stats.lastVoiceTurn.transcript ?? "–"}</p>
             <p>Alat: {stats.lastVoiceTurn.toolTrace?.map((x) => x.tool).join(", ") ?? "–"}</p>
             <p>Jawapan ({stats.lastVoiceTurn.source ?? "–"}): {stats.lastVoiceTurn.replyText ?? "–"}</p>
@@ -132,7 +136,7 @@ export default function AiPage() {
       </section>
 
       <section className="space-y-2 rounded-[18px] bg-surface p-3.5">
-        <h2 className="text-[16px] font-bold">Penguji Pengawal Halusinasi (Hallucination Guard)</h2>
+        <h2 className="text-[16px] font-bold">{t("aiGuardTitle", undefined, lang)}</h2>
         <p className="text-[13px] text-ink2">Fakta rujukan: 34°C, 60%, terasa 42.2°C, rehat 14:15–14:45, rugi RM3.10.</p>
         <textarea
           rows={2}
@@ -141,7 +145,7 @@ export default function AiPage() {
           className="w-full rounded-[12px] border border-line bg-bg p-2.5 text-[14px]"
         />
         <button type="button" onClick={() => void runGuardTest()} className="min-h-12 w-full rounded-[14px] bg-teduh font-bold text-white">
-          Uji Guard
+          {t("aiGuardTest", undefined, lang)}
         </button>
         {guardRes && (
           <div className={`rounded-[12px] p-3 text-[14px] ${guardRes.ok ? "bg-teduh-soft text-teduh" : "bg-[#FDECEC] text-[#A51A1A]"}`}>
@@ -152,9 +156,9 @@ export default function AiPage() {
       </section>
 
       <section className="space-y-1.5 rounded-[18px] bg-surface p-3.5 text-[14px]">
-        <h2 className="text-[16px] font-bold">Skrip Penilaian & Prompt</h2>
+        <h2 className="text-[16px] font-bold">{t("aiEvalTitle", undefined, lang)}</h2>
         <ul className="list-disc space-y-1 pl-5 text-ink2">
-          <li><code>eval/guard_eval.ts</code> — 24 kes adversarial pengawal halusinasi</li>
+          <li><code>eval/guard_eval.ts</code> — 26 kes adversarial pengawal halusinasi</li>
           <li><code>eval/ocr_eval.ts</code> — ketepatan OCR tangkapan skrin (<code>eval/fixtures/ocr/</code>)</li>
           <li><code>eval/asr_eval.ts</code> — kadar ralat perkataan & intent ASR (<code>eval/fixtures/asr/</code>)</li>
           <li><code>prompts/vision-earnings.v1.md</code>, <code>agent.v1.md</code>, <code>alert.v1.md</code>, <code>explain.v1.md</code></li>

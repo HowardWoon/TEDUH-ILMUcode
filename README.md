@@ -54,7 +54,7 @@ See [`docs/risk-model.md`](docs/risk-model.md) for the exact NOAA Heat Index equ
 ---
 
 ## Evaluation & Monte Carlo
-- **Hallucination Guard (`npm run eval:guard`):** 20/20 adversarial cases passed (rejects invented numbers, `"selamat untuk bekerja"`, `"safe to ride"`, `"tiada risiko"`, `"bagus"`).
+- **Hallucination Guard (`npm run eval:guard`):** 26/26 adversarial cases passed (rejects invented numbers, safety verdicts, downplayed Danger, `RM` without amounts, nonsense qualifiers like "about 25°C").
 - **OCR (`npm run eval:ocr`) & ASR (`npm run eval:asr`):** Run against `eval/fixtures/{ocr,asr}/` once Real User screenshots and clips are placed.
 - **Monte Carlo (`analysis/monte_carlo_rehat_murah.py`):** **SIMULATED** synthetic weather/shift model (`seed=42`); outputs in `analysis/mc_results_SIMULATED.csv` and `analysis/*.png`.
 

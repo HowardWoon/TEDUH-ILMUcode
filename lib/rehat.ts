@@ -29,25 +29,36 @@ function chooseBlock(slots: readonly Slot[], k: number, slotMin: number, first: 
   if (first > maxStart) return null;
   const lossSen = (s: number) =>
     Math.round(slots.slice(s, s + k).reduce((sum, x) => sum + ((x.rmPerHour ?? 0) * slotMin) / 60, 0) * 100);
+  const knownLoss = (s: number) => slots.slice(s, s + k).every((x) => x.rmPerHour !== null);
   const meanHi = (s: number) => slots.slice(s, s + k).reduce((sum, x) => sum + x.hiC, 0) / k;
 
-  let best: number | null = null;
+  // Prefer blocks whose cost is fully known. An hour the rider never uploaded is unknown, not
+  // free — ranking null hours as zero loss would steer the rest plan into unpriced slots.
+  const knownBlocks: number[] = [];
+  const unknownBlocks: number[] = [];
   for (let s = first; s <= maxStart; s++) {
     if (!slots.slice(s, s + k).every((x) => isHigh(x.level))) continue;
+    (knownLoss(s) ? knownBlocks : unknownBlocks).push(s);
+  }
+  const pool = knownBlocks.length > 0 ? knownBlocks : unknownBlocks;
+  let best: number | null = null;
+  for (const s of pool) {
     if (best === null || lossSen(s) < lossSen(best) || (lossSen(s) === lossSen(best) && meanHi(s) > meanHi(best))) {
       best = s;
     }
   }
   if (best !== null) return { start: best, reason: "min_loss_in_high" };
 
-  // No whole block fits in High: anchor on one slot (cheapest High slot, else hottest slot), as the reference does.
+  // No whole block fits in High: anchor on one slot (cheapest known High slot, else hottest slot), as the reference does.
   const reach = slots.slice(first, maxStart + k).map((x, j) => ({ ...x, i: first + j }));
   const high = reach.filter((x) => isHigh(x.level));
-  const pool = high.length > 0 ? high : reach;
-  const anchor = pool.reduce((a, b) => {
-    if (high.length > 0) {
-      const ra = a.rmPerHour ?? 0;
-      const rb = b.rmPerHour ?? 0;
+  const knownHigh = high.filter((x) => x.rmPerHour !== null);
+  const poolHigh = knownHigh.length > 0 ? knownHigh : high;
+  const poolAny = poolHigh.length > 0 ? poolHigh : reach;
+  const anchor = poolAny.reduce((a, b) => {
+    if (poolHigh.length > 0) {
+      const ra = a.rmPerHour ?? Number.POSITIVE_INFINITY;
+      const rb = b.rmPerHour ?? Number.POSITIVE_INFINITY;
       return rb < ra || (rb === ra && b.hiC > a.hiC) ? b : a;
     }
     return b.hiC > a.hiC ? b : a;
