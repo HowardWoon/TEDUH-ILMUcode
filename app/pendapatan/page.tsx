@@ -130,6 +130,7 @@ export default function PendapatanPage() {
       });
       const data = await res.json().catch(() => null);
       if (res.ok && data) {
+        let localWriteOk = true;
         if (Array.isArray(data.hourly)) {
           try {
             const prevRaw = localStorage.getItem(LOCAL_EARNINGS_KEY);
@@ -139,11 +140,19 @@ export default function PendapatanPage() {
             localStorage.setItem(LOCAL_EARNINGS_KEY, JSON.stringify(merged));
             const p = posterior(merged);
             setCurve({ hours: data.saved ? data.posterior : p.hours, days: data.saved ? data.days : p.days });
-          } catch { /* ignore */ }
+          } catch {
+            // storage blocked or quota exceeded: the data exists nowhere except this page's draft
+            localWriteOk = false;
+          }
         }
-        // Honest status: server-synced vs this-device-only are different facts, and the rider
-        // must know which one happened (device loss means data loss in the local case).
-        setNotice(data.saved ? t("savedSynced", undefined, lang) : t("savedLocal", undefined, lang));
+        // Honest status: server-synced vs device-local vs nothing-saved are three different facts.
+        if (data.saved) {
+          setNotice(t("savedSynced", undefined, lang));
+        } else if (localWriteOk) {
+          setNotice(t("savedLocal", undefined, lang));
+        } else {
+          setNotice(t("savedNowhere", undefined, lang));
+        }
       } else {
         setNotice(data?.error === "db_error" ? t("saveDbError", undefined, lang) : t("loadFailed", undefined, lang));
       }

@@ -153,9 +153,14 @@ export default function HariIni() {
   }
 
   const p = view?.p;
-  const label = p
-    ? (p.location.label ?? (p.location.source === "gps" ? t("yourLocation", undefined, lang) : prefs.area ?? t("defaultArea", undefined, lang)))
-    : "";
+  const locState = p?.location.labelState;
+  // An unresolvable area must not be presented as the location we actually have weather for.
+  const label =
+    locState === "unresolved"
+      ? t("areaUnresolved", { area: p!.location.label ?? "" }, lang)
+      : p
+        ? (p.location.label ?? (p.location.source === "gps" ? t("yourLocation", undefined, lang) : prefs.area ?? t("defaultArea", undefined, lang)))
+        : "";
   const stale = p ? p.risk.stale || (view?.offline ?? false) : false;
 
   return (

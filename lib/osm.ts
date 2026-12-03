@@ -2,6 +2,7 @@
 import { AREAS } from "@/lib/areas";
 import { haversineM, type Spot, type SpotType } from "@/lib/spots";
 import { gridKey } from "@/lib/weather";
+import { TtlCache } from "@/lib/ttlCache";
 
 const SPOT_TTL_MS = 30 * 60_000;
 const GEO_TTL_MS = 24 * 60 * 60_000;
@@ -140,11 +141,18 @@ export async function reverseAreaName(lat: number, lon: number): Promise<string 
   }
 }
 
-/** Searches Malaysian areas/landmarks via OSM Nominatim (for manual location entry outside preset list). */
+// Searches Malaysian areas/landmarks via OSM Nominatim (for manual location entry outside preset list).
+// Geocoder failures are NOT cached as "no match": a timeout must stay distinguishable from a real
+// empty result. Genuine empty results get a short negative cache so an unresolvable area does not
+// hit Nominatim on every request.
+const NO_MATCH_TTL_MS = 5 * 60_000;
+const noMatchCache = new TtlCache<true>({ maxEntries: 250, ttlMs: NO_MATCH_TTL_MS });
+
 export async function forwardAreaSearch(query: string): Promise<LocationMatch[]> {
   const q = query.trim();
   if (!q || process.env.VITEST) return [];
   const key = q.toLowerCase();
+  if (noMatchCache.get(key)) return [];
   const hit = fwdCache.get(key);
   if (hit && hit.expiresAt > Date.now()) return hit.value;
 
@@ -184,8 +192,9 @@ export async function forwardAreaSearch(query: string): Promise<LocationMatch[]>
       });
     }
     setBounded(fwdCache, key, { value: out, expiresAt: Date.now() + GEO_TTL_MS });
+    if (out.length === 0) noMatchCache.set(key, true); // genuine "no match": short negative cache
     return out;
   } catch {
-    return [];
+    return []; // geocoder timeout/failure: NOT cached — stays distinguishable from no-match
   }
 }

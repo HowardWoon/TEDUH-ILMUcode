@@ -7,6 +7,7 @@ import { speakText } from "@/lib/ilmu/tts";
 import { checkRateLimit, clientRateKey } from "@/lib/ratelimit";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getToday, parseTodayQuery } from "@/lib/today";
+import { parseSpeed } from "@/lib/voiceSpeed";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,8 @@ function audioExtension(mime: string, name: string): string {
   return "q.webm";
 }
 
+const SPEED_DEFAULT = 1.0;
+
 export async function POST(req: Request) {
   const device = await ensureDevice(req);
   const tokenHash = device.kind === "device" ? device.tokenHash : undefined;
@@ -34,7 +37,7 @@ export async function POST(req: Request) {
   let audioFile: File | null = null;
   let langRaw = "ms";
   let voiceRaw = "voice_1";
-  let speedRaw = 1.0;
+  let speedInput: unknown = SPEED_DEFAULT;
   let mute = false;
   const qp = new URLSearchParams();
 
@@ -47,7 +50,7 @@ export async function POST(req: Request) {
     if (typeof txt === "string") transcriptInput = txt.trim();
     langRaw = String(form.get("lang") ?? "ms");
     voiceRaw = String(form.get("voice") ?? "voice_1");
-    speedRaw = Number(form.get("speed") ?? "1") || 1;
+    speedInput = form.get("speed") ?? SPEED_DEFAULT;
     mute = form.get("mute") === "1" || form.get("mute") === "true";
     for (const k of ["lat", "lon", "area", "start", "end", "rest", "exp"]) {
       const v = form.get(k);
@@ -59,13 +62,14 @@ export async function POST(req: Request) {
     transcriptInput = typeof body.text === "string" ? body.text.trim() : "";
     langRaw = typeof body.lang === "string" ? body.lang : "ms";
     voiceRaw = typeof body.voice === "string" ? body.voice : "voice_1";
-    speedRaw = typeof body.speed === "number" ? body.speed : 1.0;
+    speedInput = body.speed ?? SPEED_DEFAULT;
     mute = Boolean(body.mute);
     for (const k of ["lat", "lon", "area", "start", "end", "rest", "exp"]) {
       if (typeof body[k] === "string" && body[k]) qp.set(k, body[k] as string);
       else if (typeof body[k] === "number") qp.set(k, String(body[k]));
     }
   }
+  const speed = parseSpeed(speedInput);
 
   if (!audioFile && !transcriptInput) {
     return Response.json({ error: "missing_audio_or_text" }, { status: 400 });
@@ -124,7 +128,7 @@ export async function POST(req: Request) {
   });
 
   const voice = voiceRaw === "voice_2" || voiceRaw === "male" ? "voice_2" : "voice_1";
-  const audioBase64 = mute ? null : await speakText(reply.text, lang, voice, speedRaw);
+  const audioBase64 = mute ? null : await speakText(reply.text, lang, voice, speed);
 
   if (db && device.kind === "device") {
     await db

@@ -109,7 +109,23 @@ describe("buildToday", () => {
 
   it("labels the default area when location is denied", async () => {
     const t = await buildToday(q(), { now: NOW, weather: null, earnings: null, spots: [] });
-    expect(t.location).toEqual({ lat: 3.1073, lon: 101.6067, source: "default", label: null });
+    expect(t.location).toMatchObject({ lat: 3.1073, lon: 101.6067, source: "default", label: null, labelState: "default" });
+  });
+
+  it("location labelState: preset, geocoded, unresolved and gps", async () => {
+    const weather = { now: NOW, weather: weatherAt("2026-12-03T05:47:00Z"), earnings: null, spots } as const;
+    // preset: query matched a known area (coords from findArea in parseTodayQuery)
+    const preset = await buildToday(q("area=Subang Jaya"), { ...weather });
+    expect(preset.location).toMatchObject({ label: "Subang Jaya", labelState: "preset" });
+    // geocoded: unknown text but geocoder resolved it (caller passes no unresolvedArea)
+    const geocoded = await buildToday(q("area=SomeRealPlace"), { ...weather });
+    expect(geocoded.location).toMatchObject({ label: "SomeRealPlace", labelState: "geocoded" });
+    // unresolved: rider's text could not be matched; state must say so
+    const unresolved = await buildToday(q("area=NowhereXYZ"), { ...weather, unresolvedArea: "NowhereXYZ" });
+    expect(unresolved.location).toMatchObject({ label: "NowhereXYZ", labelState: "unresolved", source: "default" });
+    // gps coords
+    const gps = await buildToday(q("lat=3.2&lon=101.7"), { ...weather });
+    expect(gps.location).toMatchObject({ labelState: "gps" });
   });
 });
 

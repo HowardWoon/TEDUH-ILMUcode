@@ -32,6 +32,9 @@ export type TodayQuery = {
   lang: Lang;
 };
 
+/** How the displayed location label came to be — UI wording and trust depend on it. */
+export type LabelState = "gps" | "preset" | "geocoded" | "unresolved" | "default";
+
 const toMin = (s: string) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? Number(s.slice(0, 2)) * 60 + Number(s.slice(3)) : null);
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -111,7 +114,14 @@ export type ForecastHour = { hour: string; hiC: number; level: Level; rainPct: n
 export type TodayPayload = {
   simulated: boolean;
   simulatedLabel: "SIMULASI / SIMULATED" | null;
-  location: { lat: number; lon: number; source: "gps" | "default"; label: string | null };
+  location: {
+    lat: number;
+    lon: number;
+    source: "gps" | "default";
+    label: string | null;
+    /** gps = device coords; preset = matched area; geocoded = Nominatim hit; unresolved = rider's text could not be matched; default = no location supplied. */
+    labelState: LabelState;
+  };
   risk: {
     level: Level | null;
     label: { ms: string; en: string } | null;
@@ -144,7 +154,6 @@ export type TodayPayload = {
   spot: NearestSpot | null;
   alertLine: Phrased;
   why: Phrased;
-  metWarning: null;
 };
 
 /** Minutes since local midnight and the local date in Malaysia (UTC+8, no DST). */
@@ -213,9 +222,18 @@ async function getAlertLine(facts: PhraseFacts, lang: Lang, opts?: BuildTodayOpt
   return res;
 }
 
+/** How the location label earned its trust: derived from the query and whether the rider's area text was resolved. */
+function labelStateFor(q: TodayQuery, unresolvedArea: string | null): LabelState {
+  if (q.locationSource === "gps") return "gps";
+  if (!q.areaLabel) return "default";
+  if (unresolvedArea && unresolvedArea.toLowerCase() === q.areaLabel.toLowerCase()) return "unresolved";
+  if (findArea(q.areaLabel)) return "preset";
+  return "geocoded";
+}
+
 export async function buildToday(
   q: TodayQuery,
-  input: { now: Date; weather: CachedWeather | null; earnings: HourlyRow[] | null; spots: readonly Spot[] },
+  input: { now: Date; weather: CachedWeather | null; earnings: HourlyRow[] | null; spots: readonly Spot[]; unresolvedArea?: string | null },
   opts?: BuildTodayOpts,
 ): Promise<TodayPayload> {
   const { date, min: nowMin } = mytClock(input.now);
@@ -332,6 +350,7 @@ export async function buildToday(
       lon: q.lon,
       source: q.locationSource,
       label: q.areaLabel ?? null,
+      labelState: labelStateFor(q, input.unresolvedArea ?? null),
     },
     risk,
     forecast,
@@ -340,7 +359,6 @@ export async function buildToday(
     spot,
     alertLine,
     why,
-    metWarning: null,
   };
 }
 
@@ -359,6 +377,7 @@ export async function getToday(
   }
 
   let resolvedQ = q;
+  let unresolvedArea: string | null = null;
   if (
     !process.env.VITEST &&
     q.locationSource === "default" &&
@@ -370,6 +389,10 @@ export async function getToday(
     const matches = await forwardAreaSearch(q.areaLabel);
     if (matches[0]) {
       resolvedQ = { ...q, lat: matches[0].lat, lon: matches[0].lon, areaLabel: matches[0].name };
+    } else {
+      // No geocoder match (or the geocoder itself failed): the rider's text must not be echoed
+      // as if the default-coordinate weather were for that place.
+      unresolvedArea = q.areaLabel;
     }
   }
 
@@ -383,5 +406,5 @@ export async function getToday(
 
   const spots = [...loadSpots(), ...osmSpots];
   const finalQ = revLabel ? { ...resolvedQ, areaLabel: revLabel } : resolvedQ;
-  return buildToday(finalQ, { now, weather, earnings, spots }, opts);
+  return buildToday(finalQ, { now, weather, earnings, spots, unresolvedArea }, opts);
 }

@@ -121,7 +121,6 @@ See `supabase/schema.sql`. Tables: `users`, `push_subscriptions`, `shifts`, `eve
   "exposure":{"pct":64,"label":"heuristic"},
   "spot":{"name":"Petronas SS2","distanceM":280,"tier":"verified","waze":"https://waze.com/ul?ll=..."},
   "alertLine":{"text":"Rehat 14:15 di Petronas SS2, rugi lebih kurang RM3 je.","source":"ilmu|template"},
-  "metWarning":null
 }
 ```
 

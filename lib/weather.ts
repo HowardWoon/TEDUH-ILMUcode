@@ -2,6 +2,7 @@
 // Never throws: on failure it returns the last cached forecast (the caller shows its age) or null.
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { TtlCache } from "@/lib/ttlCache";
 
 export const CACHE_TTL_MIN = 10;
 const FETCH_TIMEOUT_MS = 5000;
@@ -67,8 +68,11 @@ export function openMeteoUrl(lat: number, lon: number): string {
   return `https://api.open-meteo.com/v1/forecast?${p}`;
 }
 
-// shortcut: per-instance memory cache when Supabase is unconfigured; it resets on cold start. Fine for the demo.
-const memory = new Map<string, CachedWeather>();
+// shortcut: per-instance memory cache when Supabase is unconfigured; bounded (LRU-ish, TTL-aware)
+// and single-flighted so concurrent requests for one grid trigger at most one Open-Meteo call.
+// Resets on cold start — it is not shared across serverless instances.
+const WEATHER_MEM_MAX = 500;
+const memory = new TtlCache<CachedWeather>({ maxEntries: WEATHER_MEM_MAX, ttlMs: Number.MAX_SAFE_INTEGER }); // expiry handled by CACHE_TTL_MIN check below
 
 /** Test hook. */
 export function _resetWeatherCache(): void {
@@ -100,7 +104,7 @@ async function writeCache(entry: CachedWeather): Promise<void> {
   }
 }
 
-export async function getWeather(lat: number, lon: number, now: Date = new Date()): Promise<CachedWeather | null> {
+async function fetchWeatherOnce(lat: number, lon: number, now: Date): Promise<CachedWeather | null> {
   const grid = gridKey(lat, lon);
   const cached = await readCache(grid);
   if (cached && now.getTime() - new Date(cached.fetchedAt).getTime() < CACHE_TTL_MIN * 60000) return cached;
@@ -113,4 +117,19 @@ export async function getWeather(lat: number, lon: number, now: Date = new Date(
   } catch {
     return cached;
   }
+}
+
+// single-flight key is the grid; "now" travels with each request batch via a closure argument
+const flights = new Map<string, Promise<CachedWeather | null>>();
+function flight(grid: string, now: Date): Promise<CachedWeather | null> {
+  const existing = flights.get(grid);
+  if (existing) return existing;
+  const [lat, lon] = grid.split("_").map(Number);
+  const p = fetchWeatherOnce(lat, lon, now).finally(() => flights.delete(grid));
+  flights.set(grid, p);
+  return p;
+}
+
+export async function getWeather(lat: number, lon: number, now: Date = new Date()): Promise<CachedWeather | null> {
+  return flight(gridKey(lat, lon), now);
 }

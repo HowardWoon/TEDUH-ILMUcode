@@ -147,7 +147,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
               </li>
             ))}
           </ul>
-          {!rm && <Link href="/pendapatan" className="-mb-2 flex min-h-12 items-center text-[13px] font-semibold text-teduh underline">{t("uploadForRM", undefined, lang)}</Link>}
+          {/* earnings CTA consolidated: the empty stats tile links to /pendapatan, so no second link here */}
         </>
       )}
     </section>
@@ -176,7 +176,15 @@ export function Stats({ p, lang = "ms", sim = false, onSim }: { p: TodayPayload;
   return (
     <div className="mx-3 mt-2 grid grid-cols-3 gap-2">
       <div className={tile}><b className={`${big} text-teduh`}>{loss ?? plan.restStart}</b><span className="text-[12px] leading-tight text-ink2">{loss ? t("lossAtRest", { time: plan.restStart }, lang) : t("restAt", { time: plan.restStart }, lang)}</span></div>
-      <div className={tile}><b className={`${big} text-[#B13E0A]`}>{busy ?? "–"}</b><span className="text-[12px] leading-tight text-ink2">{busy ? t("lossBusy", undefined, lang) : t("noRmYet", undefined, lang)}</span></div>
+      {busy ? (
+        <div className={tile}><b className={`${big} text-[#B13E0A]`}>{busy}</b><span className="text-[12px] leading-tight text-ink2">{t("lossBusy", undefined, lang)}</span></div>
+      ) : (
+        // the empty tile itself is the one earnings CTA: whole tile links to /pendapatan
+        <Link href="/pendapatan" className={`${tile} block`}>
+          <b className={`${big} text-teduh underline`}>{t("addIncomeTile", undefined, lang)}</b>
+          <span className="text-[12px] leading-tight text-ink2">{t("incomeOptionalNote", undefined, lang)}</span>
+        </Link>
+      )}
       <div className={tile}><b className={big}>{now ? t("restNow", undefined, lang) : t("minUntil", { n: plan.minutesUntil }, lang)}</b><span className="text-[12px] leading-tight text-ink2">{now ? t("restNowLbl", undefined, lang) : t("minUntilLbl", undefined, lang)}</span></div>
     </div>
   );

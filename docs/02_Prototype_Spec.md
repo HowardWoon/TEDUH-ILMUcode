@@ -70,7 +70,7 @@ Finish → creates the anonymous device token → goes to Hari Ini. If no earnin
 
 **States:** loading (skeleton, no spinner over 1 s) · stale > 30 min (amber chip) · > 60 min ("Tidak dapat sahkan risiko semasa") · offline (last values plus their age) · no earnings (plan uses the prior; card "Imbas pendapatan") · location denied (area picker).
 
-**Data:** `GET /api/today?grid=…` → `{risk, forecast[], plan, exposure, spot, metWarning, dataAge}`. Refresh every 15 min while visible, and on focus if older than 5 min.
+**Data:** `GET /api/today?grid=…` → `{risk, forecast[], plan, exposure, spot, location, dataAge}`. (Met-department warnings: not integrated — removed from the contract rather than returned as a null that could be misread as “no warning”.) Refresh every 15 min while visible, and on focus if older than 5 min.
 
 **Kenapa? sheet:** ILMU (`ilmu-mini-v3.3`) explains using only `{tempC, rhPct, hiC, level, reason}`. Validated. Template fallback.
 
