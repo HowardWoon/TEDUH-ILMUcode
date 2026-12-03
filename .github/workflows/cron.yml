@@ -15,7 +15,7 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           if [ -z "$TEDUH_PROD_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "TEDUH_PROD_URL or CRON_SECRET secret not configured; skipping."
+            echo "::warning::TEDUH_PROD_URL or CRON_SECRET secret not configured - push reminders will NOT fire in production until repo secrets are set. Skipping (visible as a warning annotation, not a silent pass)."
             exit 0
           fi
           curl -fsS -X POST "${TEDUH_PROD_URL%/}/api/cron/check" \

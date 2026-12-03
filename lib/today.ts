@@ -150,6 +150,8 @@ export type TodayPayload = {
     basis: string;
     secondRest: { restStart: string; restEnd: string; expectedLossRM: number | null } | null;
   } | null;
+  /** Why there is no plan: shift_over = every slot has passed; no_shift = shift not started/missing; null = plan exists. */
+  planState: "shift_over" | "no_shift" | null;
   exposure: { pct: number; label: "heuristic" };
   spot: NearestSpot | null;
   alertLine: Phrased;
@@ -325,6 +327,9 @@ export async function buildToday(
       };
     }
   }
+  // Distinguish "no future slots left" (shift effectively over) from "nothing to suggest"
+  const noFutureSlots = slots.length > 0 && nowMin >= slots[slots.length - 1].startMin + SLOT_MIN;
+  const shiftSoonOver = q.shiftEndMin - nowMin > 0 && q.shiftEndMin - nowMin <= 30;
 
   const spot = nearestSpot(q.lat, q.lon, input.spots);
   const facts: PhraseFacts = {
@@ -337,6 +342,7 @@ export async function buildToday(
     restEnd: plan?.restEnd ?? null,
     lossRM: plan?.expectedLossRM ?? null,
     spotName: spot && spot.tier === "verified" ? spot.name : null,
+    planReason: (plan?.reason as PhraseFacts["planReason"]) ?? null,
   };
   const alertLine = await getAlertLine(facts, q.lang, opts);
   // Keep initial /api/today fast; Kenapa? fetches /api/explain on demand when tapped.
@@ -355,6 +361,7 @@ export async function buildToday(
     risk,
     forecast,
     plan,
+    planState: plan ? null : noFutureSlots || shiftSoonOver ? "shift_over" : slots.length === 0 ? "no_shift" : null,
     exposure: { pct: Math.round(exposurePct), label: "heuristic" },
     spot,
     alertLine,

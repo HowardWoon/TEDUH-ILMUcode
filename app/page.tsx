@@ -7,6 +7,7 @@ import { getLiveCoords, readAreaCoords, readCachedCoords } from "@/lib/locationC
 import type { TodayPayload } from "@/lib/today";
 import { CACHE_KEY, cachedAgeMin, readCache, todayUrl, writeCache } from "@/lib/todayView";
 import { usePrefs } from "@/lib/usePrefs";
+import { mytNowHM, readRestAtToday } from "@/lib/restAt";
 import { AwningIcon, GearIcon } from "@/components/icons";
 import { SettingsSheet } from "@/components/SettingsSheet";
 import { RestStrip, RiskCard, Stats, Tiles } from "@/components/TodayParts";
@@ -61,7 +62,7 @@ export default function HariIni() {
         try { activeFrom = localStorage.getItem(SHIFT_KEY); } catch { activeFrom = null; }
       }
       let restedAt: string | null = null;
-      try { restedAt = localStorage.getItem("teduh.restAt"); } catch { restedAt = null; }
+      restedAt = readRestAtToday();
       try {
         const url = todayUrl({ coords: c, simulate, prefs, activeFrom, restedAt });
         const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
@@ -140,7 +141,7 @@ export default function HariIni() {
         body: JSON.stringify({ type: "shift_end", level: view?.p.risk.level }),
       }).catch(() => null);
     } else {
-      const now = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+      const now = mytNowHM(); // MYT, matching the server’s shift-minute math
       try { localStorage.setItem(SHIFT_KEY, now); } catch { /* ignore */ }
       setShiftStart(now);
       void load(sim, now);
@@ -174,7 +175,7 @@ export default function HariIni() {
         <div className="mx-3 mb-2 space-y-1.5">
           <p className="text-[12px] font-semibold text-ink2">{t("firstRunHint", undefined, lang)}</p>
           <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t("langLabel", undefined, lang)}>
-            {([["en", "EN"], ["ms", "BM"], ["zh", "中文"], ["ta", "தமிழ்"]] as const).map(([code, txt]) => (
+            {([["en", "EN"], ["ms", "BM"]] as const).map(([code, txt]) => (
               <button
                 key={code}
                 type="button"
@@ -206,7 +207,7 @@ export default function HariIni() {
         <>
           <div className="px-3"><RiskCard p={p} locationLabel={label} lang={lang} onPickLocation={() => settings.current?.showModal()} /></div>
           <RestStrip p={p} sim={sim} onSim={() => setSim((s) => !s)} lang={lang} />
-          <Stats p={p} lang={lang} sim={sim} onSim={() => setSim(true)} />
+          <Stats p={p} lang={lang} sim={sim} onSim={() => setSim(true)} shiftEnd={prefs.shiftEnd} />
           <Tiles p={p} lang={lang} shiftActive={Boolean(shiftStart)} />
           <div className="mx-3 mt-2">
             <button

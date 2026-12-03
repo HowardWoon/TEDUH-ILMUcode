@@ -16,6 +16,7 @@ const DEFAULT_FACTS: PhraseFacts = {
   restEnd: "14:45",
   lossRM: 3.1,
   spotName: "Petronas SS2",
+  planReason: "min_loss_in_high",
 };
 
 function percentile(sorted: number[], p: number): number | null {

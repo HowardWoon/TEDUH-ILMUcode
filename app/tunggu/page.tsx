@@ -6,6 +6,7 @@ import { getLiveCoords, readAreaCoords, type LatLon } from "@/lib/locationClient
 import type { TodayPayload } from "@/lib/today";
 import { todayUrl } from "@/lib/todayView";
 import { usePrefs } from "@/lib/usePrefs";
+import { writeRestAtNow, readRestAtToday } from "@/lib/restAt";
 import { HoldToTalk } from "@/components/HoldToTalk";
 import { HudStrip } from "@/components/HudStrip";
 import { VOICE_SPEED_KEY } from "@/components/SettingsSheet";
@@ -49,7 +50,7 @@ export default function TungguPage() {
     let restedAt: string | null = null;
     try {
       activeFrom = localStorage.getItem("teduh.shift");
-      restedAt = localStorage.getItem("teduh.restAt");
+      restedAt = readRestAtToday();
     } catch { /* ignore */ }
     try {
       const res = await fetch(todayUrl({ coords: resolvedCoords, simulate: false, prefs, activeFrom, restedAt }), { cache: "no-store", headers: authHeaders() });
@@ -88,8 +89,12 @@ export default function TungguPage() {
   function playBase64Mp3(b64: string) {
     if (mute) return;
     try {
+      const prev = audioRef.current;
+      if (prev) {
+        prev.pause();
+        prev.src = ""; // release the previous base64 payload instead of accumulating instances
+      }
       const audio = new Audio(`data:audio/mp3;base64,${b64}`);
-      audioRef.current?.pause();
       audioRef.current = audio;
       void audio.play().catch(() => null);
     } catch { /* ignore */ }
@@ -103,8 +108,7 @@ export default function TungguPage() {
   }
 
   function recordRestTime() {
-    const now = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
-    try { localStorage.setItem("teduh.restAt", now); } catch { /* ignore */ }
+    writeRestAtNow();
   }
 
   async function submitVoice(input: { blob?: Blob; text?: string }) {

@@ -69,7 +69,7 @@ export default function PrivasiPage() {
   return (
     <main className="mx-auto min-h-dvh w-full max-w-[480px] px-4 py-6">
       <div className="flex gap-1.5">
-        {(["ms", "en", "zh", "ta"] as const).map((l) => (
+        {(["en", "ms"] as const).map((l) => (
           <button key={l} type="button" onClick={() => setLang(l)} className={`min-h-12 flex-1 rounded-[12px] border text-[13px] font-bold ${lang === l ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-surface"}`}>
             {l.toUpperCase()}
           </button>

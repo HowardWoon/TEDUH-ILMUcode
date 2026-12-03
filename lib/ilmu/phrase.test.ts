@@ -20,6 +20,7 @@ const high: PhraseFacts = {
   restEnd: "14:45",
   lossRM: 1.5,
   spotName: "Petronas SS2",
+  planReason: "min_loss_in_high",
 };
 
 const reply = (text: string) => ({ ok: true, latency_ms: 5, value: { choices: [{ message: { content: text } }] } });
@@ -123,6 +124,15 @@ describe("phraseAlert / phraseExplain", () => {
     expect(matchesLang("Rehat sekarang kerana panas.", "en")).toBe(false);
     expect(matchesLang("Rehat sekarang kerana panas.", "ms")).toBe(true);
     expect(matchesLang("Rest now because it is hot.", "en")).toBe(true);
+  });
+
+  it("max_hi_fallback alert says 'no extreme heat window', not BAHAYA urgency", () => {
+    const f = { ...high, planReason: "max_hi_fallback" as const };
+    expect(alertTemplate(f, "ms")).toMatch(/^Tiada waktu bahaya ekstrem hari ini/);
+    expect(alertTemplate(f, "ms")).not.toMatch(/^BAHAYA/);
+    expect(alertTemplate(f, "en")).toMatch(/^No extreme heat window today/);
+    // and the in-window reason keeps the urgent form
+    expect(alertTemplate(high, "ms")).toMatch(/^BAHAYA/);
   });
 
   it("does not name an OSM spot as the rest place in the alert", () => {

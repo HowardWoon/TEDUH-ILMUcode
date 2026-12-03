@@ -42,6 +42,31 @@ describe("symptom detection and keyword fallback", () => {
     expect(r.toolTrace[0]?.tool).toBe("open_unwell");
   });
 
+  it("answers rain questions from the forecast, not with a heat template", () => {
+    const rainToday = {
+      ...mockToday,
+      forecast: [
+        { hour: "13:00", hiC: 41, level: "high", rainPct: 70, expRmPerHour: null },
+        { hour: "14:00", hiC: 41, level: "high", rainPct: 20, expRmPerHour: null },
+      ],
+    } as unknown as TodayPayload;
+    const r = keywordFallback("hujan ke nanti?", rainToday, "ms");
+    expect(r.text).toContain("13:00");
+    expect(r.text).toContain("70%");
+    const e = keywordFallback("will it rain later?", rainToday, "en");
+    expect(e.text).toContain("13:00");
+    const none = keywordFallback("hujan ke?", { ...mockToday, forecast: [{ hour: "13:00", hiC: 41, level: "high", rainPct: 0, expRmPerHour: null }] } as unknown as TodayPayload, "ms");
+    expect(none.text).toContain("Tiada hujan");
+  });
+
+  it("answers earnings questions with the plan RM or honest no-data", () => {
+    const r = keywordFallback("berapa banyak order saya hari ni?", mockToday, "ms");
+    expect(r.text).toContain("RM3.10");
+    const noData = { ...mockToday, plan: { ...mockToday.plan!, expectedLossRM: null } } as unknown as TodayPayload;
+    const n = keywordFallback("what did I earn today?", noData, "en");
+    expect(n.text).toContain("No earnings records");
+  });
+
   it("never presents an unverified OSM spot as a confirmed shade place", () => {
     const osmToday = {
       ...mockToday,

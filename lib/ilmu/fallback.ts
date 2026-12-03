@@ -139,6 +139,57 @@ export function keywordFallback(transcript: string, today: TodayPayload, lang: F
     };
   }
 
+  // Rain questions: answered from the forecast array in the payload — pure code, no AI needed.
+  if (/\b(hujan|rain|hujan ke|hujan tak)\b|下雨|雨|மழ\u0bc8/i.test(q)) {
+    const rainy = today.forecast.find((h) => (h.rainPct ?? 0) >= 40);
+    const first = rainy ?? today.forecast.find((h) => (h.rainPct ?? 0) > 0);
+    if (first && first.rainPct !== null) {
+      return {
+        text: en
+          ? `Rain possible around ${first.hour} (${first.rainPct}% chance). ${lvl} now.`
+          : `Hujan mungkin sekitar ${first.hour} (${first.rainPct}% kemungkinan). Tahap sekarang ${lvl}.`,
+        toolTrace: [{ tool: "get_risk", ms: 1 }],
+        guard: "pass",
+        openUnwell: false,
+        source: "template",
+      };
+    }
+    return {
+      text: en
+        ? `No rain expected in your shift hours today. ${lvl} now.`
+        : `Tiada hujan dijangka dalam waktu syif anda hari ini. Tahap sekarang ${lvl}.`,
+      toolTrace: [{ tool: "get_risk", ms: 1 }],
+      guard: "pass",
+      openUnwell: false,
+      source: "template",
+    };
+  }
+
+  // Earnings questions: the plan's RM figures, clearly approximate, or honest no-data.
+  if (/\b(order|orders|pendapatan|hasil|dapat|income|earn|earned|rm)\b|收入|赚|வருமான/i.test(q)) {
+    const f = today.plan;
+    if (f && f.expectedLossRM !== null) {
+      return {
+        text: en
+          ? `Based on your records: resting at ${f.restStart} costs about RM${f.expectedLossRM.toFixed(2)}. Add today's orders in Earnings for a better estimate.`
+          : `Berdasarkan rekod anda: rehat ${f.restStart} rugi lebih kurang RM${f.expectedLossRM.toFixed(2)}. Tambah order hari ini di Pendapatan untuk anggaran lebih tepat.`,
+        toolTrace: [{ tool: "get_rehat_plan", ms: 1 }],
+        guard: "pass",
+        openUnwell: false,
+        source: "template",
+      };
+    }
+    return {
+      text: en
+        ? "No earnings records yet, so I can't estimate order income. Add a screenshot or manual orders in Earnings - it's optional."
+        : "Belum ada rekod pendapatan, jadi saya tak dapat anggar order. Tambah tangkapan skrin atau order manual di Pendapatan - ia pilihan.",
+      toolTrace: [{ tool: "get_rehat_plan", ms: 1 }],
+      guard: "pass",
+      openUnwell: false,
+      source: "template",
+    };
+  }
+
   const p = today.plan;
   if (/\b(rehat|bila|rest|when|rugi|loss|berapa)\b|休息|什么时候|எப்போது/i.test(q)) {
     if (p) {

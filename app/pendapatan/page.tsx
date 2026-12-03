@@ -153,6 +153,9 @@ export default function PendapatanPage() {
         } else {
           setNotice(t("savedNowhere", undefined, lang));
         }
+        // Saved rows are no longer a draft: clear them so the unsaved-draft guard doesn't
+        // nag on the next navigation, and the page returns to its saved-data state.
+        if (data.saved || localWriteOk) setRows([]);
       } else {
         setNotice(data?.error === "db_error" ? t("saveDbError", undefined, lang) : t("loadFailed", undefined, lang));
       }

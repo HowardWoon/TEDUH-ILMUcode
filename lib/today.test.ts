@@ -112,6 +112,19 @@ describe("buildToday", () => {
     expect(t.location).toMatchObject({ lat: 3.1073, lon: 101.6067, source: "default", label: null, labelState: "default" });
   });
 
+  it("planState says shift_over when every slot has passed", async () => {
+    // shift 12:00-16:00 (forecast window), "now" is 15:50: slots exist but all are past
+    const NOW_LATE = new Date("2026-12-03T07:50:00Z"); // 15:50 MYT
+    const late = { ...q("start=12:00&end=16:00") };
+    const t = await buildToday(late, { now: NOW_LATE, weather: weatherAt("2026-12-03T05:47:00Z"), earnings: null, spots });
+    expect(t.plan).toBeNull();
+    expect(t.planState).toBe("shift_over");
+    // and a plan present -> planState null
+    const t2 = await buildToday(base, { now: NOW, weather: weatherAt("2026-12-03T05:47:00Z"), earnings: null, spots });
+    expect(t2.plan).not.toBeNull();
+    expect(t2.planState).toBeNull();
+  });
+
   it("location labelState: preset, geocoded, unresolved and gps", async () => {
     const weather = { now: NOW, weather: weatherAt("2026-12-03T05:47:00Z"), earnings: null, spots } as const;
     // preset: query matched a known area (coords from findArea in parseTodayQuery)

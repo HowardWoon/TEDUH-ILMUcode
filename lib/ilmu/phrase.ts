@@ -18,6 +18,8 @@ export type PhraseFacts = {
   restEnd: string | null;
   lossRM: number | null; // expected earnings lost in the rest block; null without earnings data
   spotName: string | null;
+  /** Why this rest time: min_loss_in_high = chosen inside a High window; max_hi_fallback = no High window, hottest time; null = no plan. */
+  planReason: "min_loss_in_high" | "short_high_window" | "max_hi_fallback" | null;
 };
 
 export const ALERT_MAX_CHARS = 140;
@@ -94,6 +96,13 @@ export function alertTemplate(f: PhraseFacts, lang: Lang): string {
         : "VERY HIGH. Stop outdoor work if you can. Get to shade now.";
     case "high": {
       if (!f.restStart) return ms ? "BAHAYA. Cari teduh dan minum air sekarang." : "HIGH RISK. Get to shade and drink now.";
+      // No High window today (max_hi_fallback): the rest is a suggestion at the hottest hour,
+      // not an urgent High-window escape — wording must not imply danger timing it does not have.
+      if (f.planReason === "max_hi_fallback") {
+        return ms
+          ? `Tiada waktu bahaya ekstrem hari ini. Jika boleh, rehat ${f.restStart} (paling panas), minum air.`
+          : `No extreme heat window today. If you can, rest at ${f.restStart} (hottest time) and drink water.`;
+      }
       const spot = spotMention(f.spotName) ?? (ms ? "tempat teduh" : "a shady spot");
       const head = ms ? `BAHAYA. Rehat ${f.restStart} di ${spot}.` : `HIGH RISK. Rest at ${f.restStart} at ${spot}.`;
       if (f.lossRM === null) return `${head} ${ms ? "Minum air sekarang." : "Drink now."}`;

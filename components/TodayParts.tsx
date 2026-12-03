@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t, type StringKey, type UiLang } from "@/lib/i18n";
 import type { Level } from "@/lib/risk";
 import type { TodayPayload } from "@/lib/today";
@@ -39,6 +39,7 @@ export function RiskCard({ p, locationLabel, lang = "ms", onPickLocation }: { p:
           restEnd: p.plan?.restEnd ?? null,
           lossRM: p.plan?.expectedLossRM ?? null,
           spotName: p.spot?.name ?? null,
+          planReason: (p.plan?.reason as "min_loss_in_high" | "short_high_window" | "max_hi_fallback" | null) ?? null,
         },
       }),
     })
@@ -154,13 +155,21 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
   );
 }
 
-export function Stats({ p, lang = "ms", sim = false, onSim }: { p: TodayPayload; lang?: UiLang; sim?: boolean; onSim?: () => void }) {
+export function Stats({ p, lang = "ms", sim = false, onSim, shiftEnd }: { p: TodayPayload; lang?: UiLang; sim?: boolean; onSim?: () => void; shiftEnd?: string }) {
   const plan = p.plan;
+  // F4: derive the countdown client-side so it ticks between fetches instead of freezing on a
+  // stale minutesUntil. Hooks must run before the no-plan early return.
+  const [nowTick, setNowTick] = useState(() => mytMinutesNow());
+  useEffect(() => {
+    const id = setInterval(() => setNowTick(mytMinutesNow()), 30_000);
+    return () => clearInterval(id);
+  }, []);
   if (!plan) {
+    const shiftOver = p.planState === "shift_over";
     return (
       <div className="mx-3 mt-2 rounded-[16px] bg-surface p-3 text-[14px] text-ink2">
-        <p>{t("noPlan", undefined, lang)}</p>
-        {!sim && onSim && (
+        <p>{shiftOver ? t("planShiftOver", { end: shiftEnd ?? "" }, lang) : t("noPlan", undefined, lang)}</p>
+        {!sim && onSim && !shiftOver && (
           <button type="button" onClick={onSim} className="mt-2 min-h-12 w-full rounded-[14px] bg-teduh font-bold text-white">
             {t("trySimBtn", undefined, lang)}
           </button>
@@ -168,9 +177,12 @@ export function Stats({ p, lang = "ms", sim = false, onSim }: { p: TodayPayload;
       </div>
     );
   }
+  const restMin = hmToMin(plan.restStart);
+  const liveUntil = restMin - nowTick;
+  const restPassed = liveUntil <= -Math.max(15, 30); // well past the rest window, not just at it
+  const atRest = liveUntil <= 0 && !restPassed;
   const loss = formatRM(plan.expectedLossRM);
   const busy = formatRM(plan.busyLossRM);
-  const now = plan.minutesUntil <= 0;
   const tile = "rounded-[16px] bg-surface p-2";
   const big = "block font-[family-name:var(--font-display)] text-[20px] leading-tight";
   return (
@@ -185,9 +197,26 @@ export function Stats({ p, lang = "ms", sim = false, onSim }: { p: TodayPayload;
           <span className="text-[12px] leading-tight text-ink2">{t("incomeOptionalNote", undefined, lang)}</span>
         </Link>
       )}
-      <div className={tile}><b className={big}>{now ? t("restNow", undefined, lang) : t("minUntil", { n: plan.minutesUntil }, lang)}</b><span className="text-[12px] leading-tight text-ink2">{now ? t("restNowLbl", undefined, lang) : t("minUntilLbl", undefined, lang)}</span></div>
+      <div className={tile}>
+        <b className={big}>
+          {restPassed ? t("restPassed", undefined, lang) : atRest ? t("restNow", undefined, lang) : t("minUntil", { n: Math.max(0, liveUntil) }, lang)}
+        </b>
+        <span className="text-[12px] leading-tight text-ink2">
+          {restPassed ? t("restPassedLbl", undefined, lang) : atRest ? t("restNowLbl", undefined, lang) : t("minUntilLbl", undefined, lang)}
+        </span>
+      </div>
     </div>
   );
+}
+
+/** Minutes since MYT midnight right now (device clock, +8 offset applied). */
+function mytMinutesNow(): number {
+  const t = new Date(Date.now() + 8 * 3600_000);
+  return t.getUTCHours() * 60 + t.getUTCMinutes();
+}
+
+function hmToMin(s: string): number {
+  return Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
 }
 
 export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload; lang?: UiLang; shiftActive?: boolean }) {

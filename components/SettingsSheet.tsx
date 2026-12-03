@@ -7,6 +7,7 @@ import { t, type UiLang } from "@/lib/i18n";
 import { getLiveCoords, writeAreaCoords, writeCachedCoords } from "@/lib/locationClient";
 import { DEFAULT_PREFS, type Experience, type PrefLang, type Prefs } from "@/lib/prefs";
 import { usePrefs } from "@/lib/usePrefs";
+import { clearRestAt } from "@/lib/restAt";
 import { AreaSearch } from "./AreaSearch";
 
 export const VOICE_SPEED_KEY = "teduh.voiceSpeed";
@@ -104,7 +105,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
       localStorage.removeItem("teduh.prefs");
       localStorage.removeItem("teduh.today");
       localStorage.removeItem("teduh.shift");
-      localStorage.removeItem("teduh.restAt");
+      clearRestAt();
       localStorage.removeItem("teduh.earnings");
       localStorage.setItem(TOKEN_KEY, newToken());
     } catch { /* ignore */ }
@@ -125,7 +126,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
         <div>
           <label className="block text-[13px] font-semibold text-ink2">{t("langLabel", undefined, lang)}</label>
           <div className="mt-1 grid grid-cols-4 gap-1.5">
-            {([["en", "EN"], ["ms", "BM"], ["zh", "中文"], ["ta", "தமிழ்"]] as const).map(([code, label]) => (
+            {([["en", "EN"], ["ms", "BM"]] as const).map(([code, label]) => (
               <button
                 key={code}
                 type="button"

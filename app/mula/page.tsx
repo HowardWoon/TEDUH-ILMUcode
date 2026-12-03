@@ -20,7 +20,10 @@ export default function OnboardingPage() {
   const [busy, setBusy] = useState(false);
 
   const lang: UiLang = draft.lang;
-  const badShift = step === 3 && draft.shiftEnd <= draft.shiftStart;
+  // Bad shift blocks navigation from step 3 AND from finishing — night shifts are unsupported
+  // (the planner needs end > start same day); say so instead of silently resetting to defaults.
+  const badShift = draft.shiftEnd <= draft.shiftStart;
+  const showShiftError = badShift && step >= 3;
 
   async function finish(nextPrefs: Prefs = draft) {
     const safePrefs = nextPrefs.shiftEnd > nextPrefs.shiftStart ? nextPrefs : { ...nextPrefs, shiftStart: DEFAULT_PREFS.shiftStart, shiftEnd: DEFAULT_PREFS.shiftEnd };
@@ -66,9 +69,6 @@ export default function OnboardingPage() {
               {([
                 ["en", "English"],
                 ["ms", "Bahasa Melayu"],
-                ["en", "English"],
-                ["zh", "中文"],
-                ["ta", lang === "ta" ? "தமிழ் (உரை மட்டும்)" : lang === "zh" ? "தமிழ்（仅文字）" : lang === "en" ? "தமிழ் (Text only)" : "தமிழ் (Teks sahaja)"],
               ] as const).map(([code, label]) => (
                 <button
                   key={code}
@@ -80,7 +80,7 @@ export default function OnboardingPage() {
                 </button>
               ))}
             </div>
-            {badShift && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
+            {showShiftError && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
           </section>
         )}
 
@@ -121,7 +121,7 @@ export default function OnboardingPage() {
                 </button>
               ))}
             </div>
-            {badShift && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
+            {showShiftError && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
           </section>
         )}
 
@@ -167,7 +167,7 @@ export default function OnboardingPage() {
                 ))}
               </div>
             </div>
-            {badShift && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
+            {showShiftError && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
           </section>
         )}
 
@@ -192,7 +192,7 @@ export default function OnboardingPage() {
                 <li>{t("batteryTipIos", undefined, lang)}</li>
               </ul>
             </div>
-            {badShift && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
+            {showShiftError && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
           </section>
         )}
       </div>
@@ -206,7 +206,7 @@ export default function OnboardingPage() {
             {t("next", undefined, lang)}
           </button>
         ) : (
-          <button type="button" disabled={busy} onClick={() => void finish()} className="min-h-12 rounded-[14px] bg-teduh font-bold text-white">
+          <button type="button" disabled={busy || badShift} onClick={() => void finish()} className="min-h-12 rounded-[14px] bg-teduh font-bold text-white disabled:opacity-50">
             {t("finish", undefined, lang)}
           </button>
         )}
