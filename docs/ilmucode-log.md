@@ -37,3 +37,4 @@ One line per feature: `<date> | <feature> | <tool that wrote it>`.
 2026-12-03 | Phase 5 PWA & Push: manifest.webmanifest, 192/512 PNG icons, public/sw.js, SwRegister, /api/push/subscribe, lib/pushCheck.ts, /api/cron/check, .github/workflows/cron.yml | written by Google Antigravity (Gemini)
 2026-12-03 | Phase 6 Judge & Eval: /demo, /ai, /api/ai-stats, eval/{guard,ocr,asr}_eval.ts | written by Google Antigravity (Gemini)
 2026-12-03 | Phase 7 Docs & Verification: README.md, CREDITS.md, docs/risk-model.md, extended Playwright ui-smoke.mjs | written by Google Antigravity (Gemini)
+2026-12-03 | Live Supabase RLS/grants + ILMU 5-model smoke + production Vercel Playwright verification | verified by Google Antigravity (Gemini)

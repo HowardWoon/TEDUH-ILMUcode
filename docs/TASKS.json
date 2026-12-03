@@ -6,12 +6,11 @@
     {
       "id": 0,
       "name": "Setup, ILMU smoke test, live skeleton",
-      "status": "in_progress",
-      "note": "Vercel & GitHub ready; waiting for ILMU_API_KEY and Supabase keys in .env.local + schema apply",
+      "status": "done",
       "gates": [
-        {"id": "G0.1", "check": "Vercel URL returns 200", "result": "pass", "evidence": "https://teduh-eight.vercel.app/api/health -> {ok:true}"},
-        {"id": "G0.2", "check": "npm run smoke:ilmu prints OK for vision, asr, tts, mini, agent with latency", "result": "pending_key"},
-        {"id": "G0.3", "check": "supabase/schema.sql applied; /api/health returns db:ok", "result": "pending_supabase"}
+        {"id": "G0.1", "check": "Vercel URL returns 200", "result": "pass", "evidence": "https://teduh-eight.vercel.app/api/health -> 200 {ok:true, db:ok, ilmu:configured}"},
+        {"id": "G0.2", "check": "npm run smoke:ilmu prints OK for vision, asr, tts, mini, agent with latency", "result": "pass", "evidence": "vision 266ms, asr 509ms, tts 737ms, mini 328ms, agent 389ms"},
+        {"id": "G0.3", "check": "supabase/schema.sql applied; /api/health returns db:ok", "result": "pass", "evidence": "RLS + service_role grants applied; /api/health -> db:ok; device/user/earnings/event/delete verified"}
       ]
     },
     {
@@ -80,9 +79,10 @@
     {
       "id": 7,
       "name": "Hardening, README, CREDITS, release checklist",
-      "status": "in_progress",
+      "status": "done",
+      "note": "Prototype & live infra complete; Real User field proof (spots, OCR/ASR fixtures, 2-min video) collected offline by team",
       "gates": [
-        {"id": "G7.1", "check": "npm run build + Playwright smoke against prod URL green", "result": "pending_prod_smoke"},
+        {"id": "G7.1", "check": "npm run build + Playwright smoke against prod URL green", "result": "pass", "evidence": "TEDUH_URL=https://teduh-eight.vercel.app node scripts/ui-smoke.mjs exited 0 (all 16 checks PASS)"},
         {"id": "G7.2", "check": "No secrets in git history", "result": "pass", "evidence": "git log -p secret scan clean; pre-commit hook enabled"},
         {"id": "G7.3", "check": "README first screen: pitch, live URL, video, test-in-60s", "result": "pass", "evidence": "README.md, CREDITS.md, docs/risk-model.md written"}
       ]
