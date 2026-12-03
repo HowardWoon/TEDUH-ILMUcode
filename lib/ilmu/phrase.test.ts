@@ -112,6 +112,12 @@ describe("phraseAlert / phraseExplain", () => {
     await expect(phraseAlert(high, "ms")).resolves.toEqual({ text: alertTemplate(high, "ms"), source: "template" });
   });
 
+  it("falls back when the alert dumps multiple readings instead of one action", async () => {
+    // the exact lab-report shape observed live: level + temp + humidity + hiC
+    callIlmu.mockResolvedValue(reply("Heat alert: Low level, 24.3°C, 92% humidity, about 25.2°C hiC."));
+    await expect(phraseAlert(high, "en")).resolves.toMatchObject({ source: "template" });
+  });
+
   it("matchesLang rejects cross-language function words both ways", () => {
     expect(matchesLang("About RM lebih kurang risiko hilang tenaga.", "ms")).toBe(false);
     expect(matchesLang("Rehat sekarang kerana panas.", "en")).toBe(false);

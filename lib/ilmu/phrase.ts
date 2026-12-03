@@ -226,8 +226,9 @@ const LANG_NAME: Record<Lang, string> = {
 };
 const RULES =
   "Input is JSON. Use ONLY numbers that appear in the input; never add, round differently or invent any number. " +
-  'Qualify RM amounts with "lebih kurang" (Malay), "about" (English), "约" (Chinese) or "சுமார்" (Tamil). ' +
-  'Never say the rider is safe, "selamat", "no risk" or "tiada risiko". No medical advice. Reply ONLY in the requested language with plain text.';
+  "Lead with the level and one action; mention at most one number, never a list of readings. " +
+  'Qualify RM amounts with "about" (English), "lebih kurang" (Malay), "约" (Chinese) or "சுமார்" (Tamil). ' +
+  'Never say the rider is safe, "selamat", "no risk" or "tiada risiko". Never call dangerous heat low, mild or cool. No medical advice. Reply ONLY in the requested language with plain text.';
 const PROMPT = {
   alert: (lang: Lang) =>
     `Write one heat alert line strictly in ${LANG_NAME[lang]} (no other language), at most ${ALERT_MAX_CHARS} characters. ${RULES}`,
@@ -260,13 +261,23 @@ async function phrase(kind: "alert" | "explain", f: PhraseFacts, lang: Lang, tem
   const g = guard(text, f);
   const langOk = matchesLang(text, lang);
   const tooLong = kind === "alert" && text.length > ALERT_MAX_CHARS;
-  if (!g.ok || !langOk || tooLong) {
+  // An alert that lists several readings is a data dump, not an action. Names from the facts
+  // (e.g. "Petronas SS2") may contain digits legitimately, so blank them before counting;
+  // a valid alert carries a time and at most one other number (an RM amount).
+  const strip = (s: string) => {
+    let out = s.replace(/\b\d{1,2}:\d{2}\b/g, "T");
+    for (const v of [f.spotName, f.level]) if (typeof v === "string" && v) out = out.replaceAll(v, "N");
+    return out;
+  };
+  const numCount = (strip(text).match(/\d+(?:\.\d+)?/g) ?? []).length;
+  const tooDense = kind === "alert" && numCount > 1;
+  if (!g.ok || !langOk || tooLong || tooDense) {
     await logIlmu({
       feature,
       model: M.mini,
       latency_ms: res.latency_ms,
       fallback: true,
-      guard_reason: !g.ok ? g.reason : !langOk ? `wrong_lang:${lang}` : "too_long",
+      guard_reason: !g.ok ? g.reason : !langOk ? `wrong_lang:${lang}` : tooLong ? "too_long" : "too_dense",
       lang,
     });
     return fallback;

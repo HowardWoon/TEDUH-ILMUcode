@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders } from "@/lib/deviceToken";
 import { t, type UiLang } from "@/lib/i18n";
-import { getLiveCoords, readAreaCoords } from "@/lib/locationClient";
+import { getLiveCoords, readAreaCoords, readCachedCoords } from "@/lib/locationClient";
 import type { TodayPayload } from "@/lib/today";
 import { CACHE_KEY, cachedAgeMin, readCache, todayUrl, writeCache } from "@/lib/todayView";
 import { usePrefs } from "@/lib/usePrefs";
@@ -54,13 +54,53 @@ export default function HariIni() {
     setFailed(false);
     setSlow(false);
     const slowTimer = setTimeout(() => setSlow(true), 15_000);
+    /** Fetches /api/today for given coords; falls back to the offline cache. Returns false when it fell back to nothing. */
+    const fetchToday = async (c: Coords): Promise<boolean> => {
+      let activeFrom = activeOverride;
+      if (activeFrom === undefined) {
+        try { activeFrom = localStorage.getItem(SHIFT_KEY); } catch { activeFrom = null; }
+      }
+      let restedAt: string | null = null;
+      try { restedAt = localStorage.getItem("teduh.restAt"); } catch { restedAt = null; }
+      try {
+        const url = todayUrl({ coords: c, simulate, prefs, activeFrom, restedAt });
+        const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
+        if (!res.ok) throw new Error(String(res.status));
+        const p = (await res.json()) as TodayPayload;
+        lastLoadAt.current = Date.now();
+        if (!p.simulated) {
+          try { localStorage.setItem(CACHE_KEY, writeCache(p, new Date())); } catch { /* storage full or blocked */ }
+        }
+        setView({ p, ageMin: p.risk.dataAgeMin, offline: false });
+        return true;
+      } catch {
+        let raw: string | null = null;
+        try { raw = localStorage.getItem(CACHE_KEY); } catch { /* blocked */ }
+        const cachedView = readCache(raw);
+        if (cachedView) setView({ p: cachedView.payload, ageMin: cachedAgeMin(cachedView.payload.risk.dataAgeMin, cachedView.savedAt, new Date()), offline: true });
+        else { setView(null); setFailed(true); }
+        return false;
+      }
+    };
     let resolvedCoords: Coords = null;
     let gpsWarnNext = false;
+    // Prefer last-known coords immediately; GPS (8s worst case) must never block the first paint.
+    const cached = readCachedCoords();
     if (prefs.useGps || !prefs.area) {
+      if (cached) resolvedCoords = cached;
       const gps = await getLiveCoords();
       if (gps.ok) {
+        // GPS improved on the cached guess: reload with precise coords if they differ materially.
+        const moved = cached ? Math.abs(cached.lat - gps.lat) > 0.01 || Math.abs(cached.lon - gps.lon) > 0.01 : true;
         resolvedCoords = { lat: gps.lat, lon: gps.lon };
-      } else {
+        if (cached && moved) {
+          const refreshed = await fetchToday(resolvedCoords);
+          if (refreshed) {
+            clearTimeout(slowTimer);
+            return;
+          }
+        }
+      } else if (!cached) {
         gpsWarnNext = true;
         resolvedCoords = readAreaCoords(prefs.area);
       }
@@ -69,31 +109,8 @@ export default function HariIni() {
     }
     coords.current = resolvedCoords;
     setGpsWarn(gpsWarnNext);
-    let activeFrom = activeOverride;
-    if (activeFrom === undefined) {
-      try { activeFrom = localStorage.getItem(SHIFT_KEY); } catch { activeFrom = null; }
-    }
-    let restedAt: string | null = null;
-    try { restedAt = localStorage.getItem("teduh.restAt"); } catch { restedAt = null; }
-    try {
-      const url = todayUrl({ coords: resolvedCoords, simulate, prefs, activeFrom, restedAt });
-      const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
-      if (!res.ok) throw new Error(String(res.status));
-      const p = (await res.json()) as TodayPayload;
-      lastLoadAt.current = Date.now();
-      if (!p.simulated) {
-        try { localStorage.setItem(CACHE_KEY, writeCache(p, new Date())); } catch { /* storage full or blocked */ }
-      }
-      setView({ p, ageMin: p.risk.dataAgeMin, offline: false });
-    } catch {
-      let raw: string | null = null;
-      try { raw = localStorage.getItem(CACHE_KEY); } catch { /* blocked */ }
-      const c = readCache(raw);
-      if (c) setView({ p: c.payload, ageMin: cachedAgeMin(c.payload.risk.dataAgeMin, c.savedAt, new Date()), offline: true });
-      else { setView(null); setFailed(true); }
-    } finally {
-      clearTimeout(slowTimer);
-    }
+    await fetchToday(resolvedCoords);
+    clearTimeout(slowTimer);
   }, [prefs]);
 
   useEffect(() => {
