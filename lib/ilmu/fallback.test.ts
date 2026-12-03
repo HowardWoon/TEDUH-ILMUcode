@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { detectSymptom, keywordFallback } from "./fallback";
+import { guard } from "./guard";
+import type { TodayPayload } from "@/lib/today";
+
+const mockToday = {
+  risk: { level: "high", hiC: 41.2, tempC: 33.1, rhPct: 62, solarWm2: 710, label: { ms: "Bahaya", en: "Danger" }, band: "high", escalated: true, reason: "strong_sun", dataAgeMin: 3, ageState: "fresh", stale: false, cannotConfirm: false, message: null },
+  plan: { restStart: "14:15", restEnd: "14:45", minutesUntil: 25, expectedLossRM: 3.1, busyLossRM: 9.5, avoidedHighMin: 30, reason: "min_loss", basis: "posterior_3_days", secondRest: null },
+  spot: { name: "Petronas SS2", lat: 3.11, lon: 101.62, type: "petrol", tier: "verified", verifiedAt: "2026-12-04", notes: null, hasShade: true, hasSeating: true, hasWater: true, hasAc: false, distanceM: 280, waze: "https://waze.com/ul", gmaps: "https://maps.google.com" },
+} as unknown as TodayPayload;
+
+describe("symptom detection and keyword fallback", () => {
+  it("flags symptom words across BM, EN, ZH and TA", () => {
+    expect(detectSymptom("kepala aku pening la")).toBe(true);
+    expect(detectSymptom("I feel dizzy and faint")).toBe(true);
+    expect(detectSymptom("头晕想吐")).toBe(true);
+    expect(detectSymptom("bila boleh rehat")).toBe(false);
+  });
+
+  it("answers rest questions with code numbers and passes guard", () => {
+    const r = keywordFallback("bro panas gila, bila boleh rehat?", mockToday, "ms");
+    expect(r.openUnwell).toBe(false);
+    expect(r.text).toContain("14:15");
+    expect(r.text).toContain("3.10");
+    expect(guard(r.text, [mockToday.risk, mockToday.plan, mockToday.spot]).ok).toBe(true);
+  });
+
+  it("never calls a level safe when asked 'selamat ke'", () => {
+    const r = keywordFallback("selamat ke kerja sekarang?", mockToday, "ms");
+    expect(r.text.toLowerCase()).not.toMatch(/\bselamat\b|\bsafe\b/);
+    expect(guard(r.text, [mockToday.risk, mockToday.plan, mockToday.spot]).ok).toBe(true);
+  });
+
+  it("triggers openUnwell on symptom words", () => {
+    const r = keywordFallback("macam nak pitam ni", mockToday, "ms");
+    expect(r.openUnwell).toBe(true);
+    expect(r.text).toContain("999");
+    expect(r.toolTrace[0]?.tool).toBe("open_unwell");
+  });
+});

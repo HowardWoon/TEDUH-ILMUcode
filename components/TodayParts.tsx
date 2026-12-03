@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRef } from "react";
-import { t, type StringKey } from "@/lib/i18n";
+import { t, type StringKey, type UiLang } from "@/lib/i18n";
 import type { Level } from "@/lib/risk";
 import type { TodayPayload } from "@/lib/today";
 import { barHeights, formatRM, restColumn, scaleMarkerPct, sunWord, SCALE_MAX_C } from "@/lib/todayView";
@@ -12,68 +12,68 @@ export const LEVEL_COLOR: Record<Level, string> = { low: "#2E9E5B", caution: "#E
 const SUN_KEY = { strong: "sunStrong", moderate: "sunModerate", weak: "sunWeak" } as const;
 const r = (n: number | null) => (n === null ? null : Math.round(n));
 
-export function RiskCard({ p, locationLabel }: { p: TodayPayload; locationLabel: string }) {
+export function RiskCard({ p, locationLabel, lang = "ms" }: { p: TodayPayload; locationLabel: string; lang?: UiLang }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const k = p.risk;
   const level = k.cannotConfirm ? null : k.level;
   const sun = sunWord(k.solarWm2);
   return (
-    <section aria-label={t("tabToday")} className={`canopy canopy-${level ?? "none"} px-4 pt-3`}>
+    <section aria-label={t("tabToday", undefined, lang)} className={`canopy canopy-${level ?? "none"} px-4 pt-3 ${level === "very_high" ? "animate-pulse" : ""}`}>
       {p.simulated && <span className="chip-fact mb-2 inline-block px-3 py-0.5 text-[12px] font-bold">SIMULASI</span>}
       {level === null ? (
         <div className="py-2">
-          <p className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[24px] leading-tight"><ThermIcon size={28} />{t("cannotConfirm")}</p>
-          <p className="mt-2 text-[15px]">{t("cannotConfirmSub")}</p>
+          <p className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[24px] leading-tight"><ThermIcon size={28} />{t("cannotConfirm", undefined, lang)}</p>
+          <p className="mt-2 text-[15px]">{t("cannotConfirmSub", undefined, lang)}</p>
         </div>
       ) : (
         <>
           <div className="flex items-center justify-between gap-3">
-            <p className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[30px] leading-none"><ThermIcon size={30} />{t(LEVEL_KEY[level])}</p>
+            <p className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[30px] leading-none"><ThermIcon size={30} />{t(LEVEL_KEY[level], undefined, lang)}</p>
             <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[13px] font-semibold"><PinIcon size={16} /><span className="truncate">{locationLabel}</span></p>
           </div>
-          <p className="mt-1 flex items-baseline gap-2"><span className="font-[family-name:var(--font-display)] text-[58px] leading-none">{r(k.hiC)}°C</span><span className="text-[16px] font-semibold">{t("feelsLike")}</span></p>
+          <p className="mt-1 flex items-baseline gap-2"><span className="font-[family-name:var(--font-display)] text-[58px] leading-none">{r(k.hiC)}°C</span><span className="text-[16px] font-semibold">{t("feelsLike", undefined, lang)}</span></p>
           <ul className="mt-1.5 flex flex-wrap gap-1 text-[12px] font-semibold">
-            {k.tempC !== null && <li className="chip-fact px-2.5 py-0.5">{t("temp")} {r(k.tempC)}°C</li>}
-            {k.rhPct !== null && <li className="chip-fact px-2.5 py-0.5">{t("humidity")} {r(k.rhPct)}%</li>}
-            {sun && <li className="chip-fact flex items-center gap-1 px-2.5 py-0.5"><SunIcon size={14} />{t(SUN_KEY[sun])}</li>}
+            {k.tempC !== null && <li className="chip-fact px-2.5 py-0.5">{t("temp", undefined, lang)} {r(k.tempC)}°C</li>}
+            {k.rhPct !== null && <li className="chip-fact px-2.5 py-0.5">{t("humidity", undefined, lang)} {r(k.rhPct)}%</li>}
+            {sun && <li className="chip-fact flex items-center gap-1 px-2.5 py-0.5"><SunIcon size={14} />{t(SUN_KEY[sun], undefined, lang)}</li>}
           </ul>
         </>
       )}
       <div className="mt-2 flex items-center gap-2 rounded-[16px] bg-surface/95 p-1.5 pl-3 text-ink">
         <p className="flex-1 text-[14px] leading-snug">{p.alertLine.text}</p>
-        <button type="button" onClick={() => sheet.current?.showModal()} className="min-h-12 shrink-0 rounded-[14px] bg-teduh px-4 text-[15px] font-bold text-white">{t("why")}</button>
+        <button type="button" onClick={() => sheet.current?.showModal()} className="min-h-12 shrink-0 rounded-[14px] bg-teduh px-4 text-[15px] font-bold text-white">{t("why", undefined, lang)}</button>
       </div>
-      <WhySheet ref={sheet} p={p} />
+      <WhySheet ref={sheet} p={p} lang={lang} />
     </section>
   );
 }
 
-function WhySheet({ p, ref }: { p: TodayPayload; ref: React.Ref<HTMLDialogElement> }) {
+function WhySheet({ p, ref, lang }: { p: TodayPayload; ref: React.Ref<HTMLDialogElement>; lang: UiLang }) {
   const k = p.risk;
   const level = k.cannotConfirm ? null : k.level;
   const edges = [32.8, 39.4, 46.1].map((e) => (e / SCALE_MAX_C) * 100);
   return (
-    <dialog ref={ref} aria-label={t("why")} className="mt-auto mb-0 w-full max-w-[480px] mx-auto rounded-t-[26px] bg-surface p-5 text-ink">
-      <h2 className="text-[18px] font-bold">{level ? t("whyTitle", { level: t(LEVEL_KEY[level]) }) : t("cannotConfirm")}</h2>
+    <dialog ref={ref} aria-label={t("why", undefined, lang)} className="mt-auto mb-0 w-full max-w-[480px] mx-auto rounded-t-[26px] bg-surface p-5 text-ink">
+      <h2 className="text-[18px] font-bold">{level ? t("whyTitle", { level: t(LEVEL_KEY[level], undefined, lang) }, lang) : t("cannotConfirm", undefined, lang)}</h2>
       <div className="mt-3 grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 text-center">
-        <div className="rounded-[16px] bg-bg p-2"><b className="block text-[20px]">{r(k.tempC) ?? "–"}°C</b><span className="text-[12px] text-ink2">{t("airTemp")}</span></div>
+        <div className="rounded-[16px] bg-bg p-2"><b className="block text-[20px]">{r(k.tempC) ?? "–"}°C</b><span className="text-[12px] text-ink2">{t("airTemp", undefined, lang)}</span></div>
         <span aria-hidden="true">+</span>
-        <div className="rounded-[16px] bg-bg p-2"><b className="block text-[20px]">{r(k.rhPct) ?? "–"}%</b><span className="text-[12px] text-ink2">{t("humidity")}</span></div>
+        <div className="rounded-[16px] bg-bg p-2"><b className="block text-[20px]">{r(k.rhPct) ?? "–"}%</b><span className="text-[12px] text-ink2">{t("humidity", undefined, lang)}</span></div>
         <span aria-hidden="true">=</span>
-        <div className="rounded-[16px] bg-teduh-soft p-2"><b className="block text-[20px]">{r(k.hiC) ?? "–"}°C</b><span className="text-[12px] text-ink2">{t("feelsLike")}</span></div>
+        <div className="rounded-[16px] bg-teduh-soft p-2"><b className="block text-[20px]">{r(k.hiC) ?? "–"}°C</b><span className="text-[12px] text-ink2">{t("feelsLike", undefined, lang)}</span></div>
       </div>
       <div className="relative mt-4 h-3 rounded-full" style={{ background: `linear-gradient(90deg, #2E9E5B ${edges[0]}%, #E9B10A ${edges[0]}% ${edges[1]}%, #E2580B ${edges[1]}% ${edges[2]}%, #C21F1F ${edges[2]}%)` }}>
         {k.hiC !== null && <span aria-hidden="true" className="absolute -top-1.5 h-6 w-1.5 -translate-x-1/2 rounded bg-ink" style={{ left: `${scaleMarkerPct(k.hiC)}%` }} />}
       </div>
-      <ul className="mt-1 flex justify-between text-[12px] text-ink2">{(["low", "caution", "high", "very_high"] as const).map((l) => <li key={l}>{t(LEVEL_KEY[l])}</li>)}</ul>
+      <ul className="mt-1 flex justify-between text-[12px] text-ink2">{(["low", "caution", "high", "very_high"] as const).map((l) => <li key={l}>{t(LEVEL_KEY[l], undefined, lang)}</li>)}</ul>
       <p className="mt-3 text-[15px] leading-snug">{p.why.text}</p>
-      <p className="mt-2 text-[12px] text-ink2">{t(String(p.why.source) === "ilmu" ? "whySourceIlmu" : "whySourceTemplate")}</p>
-      <form method="dialog" className="mt-4"><button className="min-h-12 w-full rounded-[14px] bg-teduh text-[16px] font-bold text-white">{t("understood")}</button></form>
+      <p className="mt-2 text-[12px] text-ink2">{t(String(p.why.source) === "ilmu" ? "whySourceIlmu" : "whySourceTemplate", undefined, lang)}</p>
+      <form method="dialog" className="mt-4"><button className="min-h-12 w-full rounded-[14px] bg-teduh text-[16px] font-bold text-white">{t("understood", undefined, lang)}</button></form>
     </dialog>
   );
 }
 
-export function RestStrip({ p, sim, onSim }: { p: TodayPayload; sim: boolean; onSim: () => void }) {
+export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim: boolean; onSim: () => void; lang?: UiLang }) {
   const f = p.forecast;
   const rm = barHeights(f);
   const hs = rm ?? f.map((h) => Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)));
@@ -82,16 +82,16 @@ export function RestStrip({ p, sim, onSim }: { p: TodayPayload; sim: boolean; on
   return (
     <section className="mx-3 mt-2 rounded-[18px] bg-surface px-3 py-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[15px] font-bold">{t("restTitle")} <span className="text-[12px] font-normal text-ink2">{t("restSub")}</span></h2>
+        <h2 className="text-[15px] font-bold">{t("restTitle", undefined, lang)} <span className="text-[12px] font-normal text-ink2">{t("restSub", undefined, lang)}</span></h2>
         <button type="button" aria-pressed={sim} onClick={onSim} className="-my-2 flex min-h-12 items-center gap-1.5 text-[12px] font-semibold text-ink2">
           <span aria-hidden="true" className={`relative h-4 w-7 rounded-full ${sim ? "bg-teduh" : "bg-line"}`}><span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white ${sim ? "left-3.5" : "left-0.5"}`} /></span>
-          {t("simToggle")}
+          {t("simToggle", undefined, lang)}
         </button>
       </div>
-      {f.length === 0 ? <p className="py-3 text-[14px] text-ink2">{t("noForecast")}</p> : (
+      {f.length === 0 ? <p className="py-3 text-[14px] text-ink2">{t("noForecast", undefined, lang)}</p> : (
         <>
           <div className="relative mt-1">
-            {col >= 0 && p.plan && <p className="absolute -top-0.5 text-[12px] font-bold text-teduh" style={{ left: `${(col / n) * 100}%`, transform: col > n / 2 ? "translateX(-60%)" : undefined }}>{t("restAt", { time: p.plan.restStart })}</p>}
+            {col >= 0 && p.plan && <p className="absolute -top-0.5 text-[12px] font-bold text-teduh" style={{ left: `${(col / n) * 100}%`, transform: col > n / 2 ? "translateX(-60%)" : undefined }}>{t("restAt", { time: p.plan.restStart }, lang)}</p>}
             <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="mt-3.5 block h-[38px] w-full" aria-hidden="true">
               {col >= 0 && <rect x={col * 10} y={0} width={10} height={50} rx={2} fill="#DCEFE6" />}
               {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
@@ -100,21 +100,21 @@ export function RestStrip({ p, sim, onSim }: { p: TodayPayload; sim: boolean; on
           <ul className="flex">
             {f.map((h, i) => (
               <li key={h.hour} className={`flex flex-1 flex-col items-center gap-0.5 ${i === col ? "font-bold text-teduh" : "text-ink2"}`}>
-                <span role="img" aria-label={t(LEVEL_KEY[h.level])} className="h-1.5 w-4/5 rounded-full" style={{ background: LEVEL_COLOR[h.level] }} />
+                <span role="img" aria-label={t(LEVEL_KEY[h.level], undefined, lang)} className="h-1.5 w-4/5 rounded-full" style={{ background: LEVEL_COLOR[h.level] }} />
                 <span className="text-[12px]">{h.hour.slice(0, 2)}</span>
               </li>
             ))}
           </ul>
-          {!rm && <Link href="/pendapatan" className="-mb-2 flex min-h-12 items-center text-[13px] font-semibold text-teduh underline">{t("uploadForRM")}</Link>}
+          {!rm && <Link href="/pendapatan" className="-mb-2 flex min-h-12 items-center text-[13px] font-semibold text-teduh underline">{t("uploadForRM", undefined, lang)}</Link>}
         </>
       )}
     </section>
   );
 }
 
-export function Stats({ p }: { p: TodayPayload }) {
+export function Stats({ p, lang = "ms" }: { p: TodayPayload; lang?: UiLang }) {
   const plan = p.plan;
-  if (!plan) return <p className="mx-3 mt-2 rounded-[16px] bg-surface p-3 text-[14px] text-ink2">{t("noPlan")}</p>;
+  if (!plan) return <p className="mx-3 mt-2 rounded-[16px] bg-surface p-3 text-[14px] text-ink2">{t("noPlan", undefined, lang)}</p>;
   const loss = formatRM(plan.expectedLossRM);
   const busy = formatRM(plan.busyLossRM);
   const now = plan.minutesUntil <= 0;
@@ -122,37 +122,37 @@ export function Stats({ p }: { p: TodayPayload }) {
   const big = "block font-[family-name:var(--font-display)] text-[20px] leading-tight";
   return (
     <div className="mx-3 mt-2 grid grid-cols-3 gap-2">
-      <div className={tile}><b className={`${big} text-teduh`}>{loss ?? plan.restStart}</b><span className="text-[12px] leading-tight text-ink2">{loss ? t("lossAtRest", { time: plan.restStart }) : t("restAt", { time: plan.restStart })}</span></div>
-      <div className={tile}><b className={`${big} text-[#B13E0A]`}>{busy ?? "–"}</b><span className="text-[12px] leading-tight text-ink2">{busy ? t("lossBusy") : t("noRmYet")}</span></div>
-      <div className={tile}><b className={big}>{now ? t("restNow") : t("minUntil", { n: plan.minutesUntil })}</b><span className="text-[12px] leading-tight text-ink2">{now ? t("restNowLbl") : t("minUntilLbl")}</span></div>
+      <div className={tile}><b className={`${big} text-teduh`}>{loss ?? plan.restStart}</b><span className="text-[12px] leading-tight text-ink2">{loss ? t("lossAtRest", { time: plan.restStart }, lang) : t("restAt", { time: plan.restStart }, lang)}</span></div>
+      <div className={tile}><b className={`${big} text-[#B13E0A]`}>{busy ?? "–"}</b><span className="text-[12px] leading-tight text-ink2">{busy ? t("lossBusy", undefined, lang) : t("noRmYet", undefined, lang)}</span></div>
+      <div className={tile}><b className={big}>{now ? t("restNow", undefined, lang) : t("minUntil", { n: plan.minutesUntil }, lang)}</b><span className="text-[12px] leading-tight text-ink2">{now ? t("restNowLbl", undefined, lang) : t("minUntilLbl", undefined, lang)}</span></div>
     </div>
   );
 }
 
-export function Tiles({ p }: { p: TodayPayload }) {
+export function Tiles({ p, lang = "ms" }: { p: TodayPayload; lang?: UiLang }) {
   const pct = Math.max(0, Math.min(100, Math.round(p.exposure.pct)));
   const s = p.spot;
   const level = p.risk.cannotConfirm ? null : p.risk.level;
   const draining = level === "high" || level === "very_high";
   const verified = s !== null && s.tier === "verified";
-  const dist = s === null ? "" : s.distanceM < 1000 ? t("distanceM", { n: Math.round(s.distanceM) }) : t("distanceKm", { n: (s.distanceM / 1000).toFixed(1) });
+  const dist = s === null ? "" : s.distanceM < 1000 ? t("distanceM", { n: Math.round(s.distanceM) }, lang) : t("distanceKm", { n: (s.distanceM / 1000).toFixed(1) }, lang);
   return (
     <div className="mx-3 mt-2 grid grid-cols-2 gap-2">
       <div className="rounded-[18px] bg-surface p-2.5">
-        <h3 className="text-[13px] font-semibold text-ink2">{t("battery")}</h3>
+        <h3 className="text-[13px] font-semibold text-ink2">{t("battery", undefined, lang)}</h3>
         <b className="font-[family-name:var(--font-display)] text-[22px]">{pct}%</b>
         <div className="mt-1 h-2.5 rounded-full bg-line"><div className="h-full rounded-full bg-teduh" style={{ width: `${pct}%` }} /></div>
-        <p className="mt-1 text-[12px] leading-tight text-ink2">{draining && level ? t("batteryDrain", { level: t(LEVEL_KEY[level]) }) : t("batteryRecharge")}</p>
+        <p className="mt-1 text-[12px] leading-tight text-ink2">{draining && level ? t("batteryDrain", { level: t(LEVEL_KEY[level], undefined, lang) }, lang) : t("batteryRecharge", undefined, lang)}</p>
       </div>
       <div className="rounded-[18px] bg-surface p-2.5">
-        <h3 className="text-[13px] font-semibold text-ink2">{t("nearestSpot")}</h3>
+        <h3 className="text-[13px] font-semibold text-ink2">{t("nearestSpot", undefined, lang)}</h3>
         {s === null ? (
-          <><p className="text-[14px] font-semibold leading-tight">{t("noSpot")}</p><p className="mt-1 text-[12px] leading-tight text-ink2">{t("noSpotSub")}</p></>
+          <><p className="text-[14px] font-semibold leading-tight">{t("noSpot", undefined, lang)}</p><p className="mt-1 text-[12px] leading-tight text-ink2">{t("noSpotSub", undefined, lang)}</p></>
         ) : (
           <>
             <p className="truncate text-[15px] font-bold">{s.name}</p>
-            <p className="text-[12px] text-ink2">{dist}{verified && <span className="ml-1.5 rounded-full bg-teduh-soft px-2 font-semibold text-teduh">{t("verified")}</span>}</p>
-            <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[14px] font-bold text-teduh underline">{t("openWaze")}</a>
+            <p className="text-[12px] text-ink2">{dist}{verified && <span className="ml-1.5 rounded-full bg-teduh-soft px-2 font-semibold text-teduh">{t("verified", undefined, lang)}</span>}</p>
+            <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[14px] font-bold text-teduh underline">{t("openWaze", undefined, lang)}</a>
           </>
         )}
       </div>

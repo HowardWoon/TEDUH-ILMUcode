@@ -1,4 +1,4 @@
-// UI smoke check for Hari Ini. Needs the app running on http://localhost:3000 (npm run build && npm run start).
+// UI smoke check across all core routes. Needs the app running on http://localhost:3000 (npm run build && npm run start).
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 let failed = false;
 const check = (ok, msg) => { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) failed = true; };
 
-async function run(width, height, shot, toggleSim) {
+async function runHome(width, height, shot, toggleSim) {
   const ctx = await browser.newContext({ viewport: { width, height }, permissions: [] });
   const page = await ctx.newPage();
   await page.goto(URL, { waitUntil: "networkidle" });
@@ -24,13 +24,32 @@ async function run(width, height, shot, toggleSim) {
   check(sw <= iw, `${width}x${height}${toggleSim ? " sim" : ""}: no horizontal scroll (${sw} <= ${iw})`);
   check(LEVEL_WORDS.test(await canopy.innerText()), `${width}x${height}${toggleSim ? " sim" : ""}: level word visible`);
   await page.screenshot({ path: `.scratch/${shot}` });
-  console.log(`wrote .scratch/${shot}`);
+  await ctx.close();
+}
+
+async function checkRoute(path, expectedText) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.goto(`${URL}${path}`, { waitUntil: "networkidle" });
+  await page.getByText(expectedText, { exact: false }).first().waitFor({ timeout: 15000 });
+  const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+  check(sw <= iw, `${path} (390x844): no horizontal scroll (${sw} <= ${iw})`);
+  await ctx.close();
+}
+
+async function checkAiGuard() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.goto(`${URL}/ai`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Uji Guard" }).click();
+  await page.getByText("DITOLAK (REJECTED)", { exact: false }).waitFor({ timeout: 10000 });
+  check(true, "/ai: guard tester rejected unsafe/invented string");
   await ctx.close();
 }
 
 async function overlay() {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await ctx.addInitScript(() => localStorage.setItem("teduh.prefs", JSON.stringify({ lang: "ms", area: "Petaling Jaya", shiftStart: "10:00", shiftEnd: "21:00", experience: "6m+", restMin: 30, voice: "f" })));
+  await ctx.addInitScript(() => localStorage.setItem("teduh.prefs", JSON.stringify({ lang: "ms", area: "Petaling Jaya", useGps: false, shiftStart: "10:00", shiftEnd: "21:00", experience: "exp", restMin: 30, voice: "female", notify: false })));
   const page = await ctx.newPage();
   await page.goto(URL, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Saya rasa tak sihat" }).click();
@@ -42,21 +61,24 @@ async function overlay() {
   });
   check(firstHref === "tel:999", `overlay: first focusable is tel:999 (${firstHref})`);
   check((await page.evaluate(() => document.activeElement?.getAttribute("href"))) === "tel:999", "overlay: tel:999 has focus on open");
-  await page.screenshot({ path: ".scratch/overlay.png" });
   await dlg.getByLabel("Rasa nak pengsan").check();
   await dlg.getByRole("button", { name: "Semak" }).click();
   await dlg.getByText("Dapatkan bantuan segera").waitFor();
   check(await dlg.locator('a[href="tel:999"]').isVisible(), "result: tel:999 visible on red screen");
   check(!/bagus|selamat|\bsafe/i.test(await dlg.innerText()), "result: no reassurance words");
-  await page.screenshot({ path: ".scratch/result.png" });
-  console.log("wrote .scratch/overlay.png, .scratch/result.png");
   await ctx.close();
 }
 
 try {
-  await run(390, 844, "hari-ini-390.png", false);
-  await run(360, 780, "hari-ini-360.png", false);
-  await run(390, 844, "hari-ini-sim.png", true);
+  await runHome(390, 844, "hari-ini-390.png", false);
+  await runHome(360, 780, "hari-ini-360.png", false);
+  await runHome(390, 844, "hari-ini-sim.png", true);
+  await checkRoute("/pendapatan", "Pendapatan anda");
+  await checkRoute("/tunggu", "Tahan untuk cakap");
+  await checkRoute("/mula", "Bahasa");
+  await checkRoute("/demo", "SIMULASI");
+  await checkRoute("/privasi", "Privasi");
+  await checkAiGuard();
   await overlay();
 } catch (e) {
   check(false, String(e));

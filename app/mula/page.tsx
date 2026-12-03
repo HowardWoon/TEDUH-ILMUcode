@@ -1,0 +1,195 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { AREAS } from "@/lib/areas";
+import { authHeaders, getOrCreateToken } from "@/lib/deviceToken";
+import { t, type UiLang } from "@/lib/i18n";
+import { DEFAULT_PREFS, type Experience, type Prefs } from "@/lib/prefs";
+import { usePrefs } from "@/lib/usePrefs";
+import { subscribePush } from "@/components/SettingsSheet";
+import { AwningIcon } from "@/components/icons";
+
+export default function OnboardingPage() {
+  const router = useRouter();
+  const { updatePrefs } = usePrefs();
+  const [step, setStep] = useState(1);
+  const [draft, setDraft] = useState<Prefs>({ ...DEFAULT_PREFS, area: "Petaling Jaya" });
+  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const lang: UiLang = draft.lang;
+
+  async function finish(nextPrefs: Prefs = draft) {
+    setBusy(true);
+    getOrCreateToken();
+    updatePrefs(nextPrefs);
+    const headers = { "Content-Type": "application/json", ...authHeaders() };
+    await Promise.all([
+      fetch("/api/device", { method: "POST", headers, body: JSON.stringify({ lang: nextPrefs.lang }) }).catch(() => null),
+      fetch("/api/user", { method: "POST", headers, body: JSON.stringify(nextPrefs) }).catch(() => null),
+    ]);
+    router.push("/");
+  }
+
+  function requestGps() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsStatus("GPS tiada — pilih kawasan di bawah.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      () => {
+        setDraft((d) => ({ ...d, useGps: true }));
+        setGpsStatus("Lokasi dibundarkan ~1 km dibenarkan.");
+      },
+      () => {
+        setDraft((d) => ({ ...d, useGps: false }));
+        setGpsStatus("GPS ditolak — guna kawasan pilihan anda.");
+      },
+      { timeout: 6000 },
+    );
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-4 py-6">
+      <header className="flex items-center justify-between">
+        <span className="flex items-center gap-2 text-teduh">
+          <AwningIcon size={28} />
+          <span className="font-[family-name:var(--font-display)] text-[22px]">TEDUH</span>
+        </span>
+        <span className="rounded-full bg-teduh-soft px-3 py-1 text-[13px] font-bold text-teduh">{step} / 4</span>
+      </header>
+
+      <div className="mt-6 flex-1 rounded-[22px] bg-surface p-5">
+        {step === 1 && (
+          <section className="space-y-3">
+            <h1 className="font-[family-name:var(--font-display)] text-[26px]">{t("langLabel", undefined, lang)}</h1>
+            <div className="grid grid-cols-1 gap-2.5">
+              {([
+                ["ms", "Bahasa Melayu (Lalai)"],
+                ["en", "English"],
+                ["zh", "中文"],
+                ["ta", "தமிழ் (Teks sahaja)"],
+              ] as const).map(([code, label]) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setDraft((d) => ({ ...d, lang: code }))}
+                  className={`min-h-14 rounded-[16px] border px-4 text-left text-[17px] font-bold ${draft.lang === code ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-bg"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {step === 2 && (
+          <section className="space-y-3">
+            <h1 className="font-[family-name:var(--font-display)] text-[24px]">{t("areaLabel", undefined, lang)}</h1>
+            <button type="button" onClick={requestGps} className="min-h-14 w-full rounded-[16px] bg-teduh text-[16px] font-bold text-white">
+              {t("useGpsLabel", undefined, lang)}
+            </button>
+            {gpsStatus && <p className="text-[13px] font-semibold text-teduh">{gpsStatus}</p>}
+            <p className="text-[13px] font-semibold text-ink2">Atau pilih kawasan:</p>
+            <div className="grid grid-cols-2 gap-2">
+              {AREAS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => setDraft((d) => ({ ...d, area: a.name, useGps: false }))}
+                  className={`min-h-12 rounded-[14px] border px-3 text-[14px] font-semibold ${draft.area === a.name && !draft.useGps ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-bg"}`}
+                >
+                  {a.name}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {step === 3 && (
+          <section className="space-y-4">
+            <h1 className="font-[family-name:var(--font-display)] text-[24px]">{t("expLabel", undefined, lang)}</h1>
+            <div className="grid grid-cols-3 gap-2">
+              {([["new", "expNew"], ["mid", "expMid"], ["exp", "expExp"]] as const).map(([v, k]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setDraft((d) => ({ ...d, experience: v as Experience }))}
+                  className={`min-h-14 rounded-[14px] border px-2 text-[13px] font-bold ${draft.experience === v ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-bg"}`}
+                >
+                  {t(k, undefined, lang)}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label htmlFor="onb-start" className="block text-[13px] font-semibold text-ink2">Mula syif</label>
+                <input id="onb-start" type="time" value={draft.shiftStart} onChange={(e) => setDraft((d) => ({ ...d, shiftStart: e.target.value }))} className="mt-1 min-h-12 w-full rounded-[14px] border border-line bg-bg px-3" />
+              </div>
+              <div>
+                <label htmlFor="onb-end" className="block text-[13px] font-semibold text-ink2">Tamat syif</label>
+                <input id="onb-end" type="time" value={draft.shiftEnd} onChange={(e) => setDraft((d) => ({ ...d, shiftEnd: e.target.value }))} className="mt-1 min-h-12 w-full rounded-[14px] border border-line bg-bg px-3" />
+              </div>
+            </div>
+
+            <div>
+              <p className="text-[13px] font-semibold text-ink2">{t("restLenLabel", undefined, lang)}</p>
+              <div className="mt-1 grid grid-cols-3 gap-2">
+                {([15, 20, 30] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setDraft((d) => ({ ...d, restMin: m }))}
+                    className={`min-h-12 rounded-[14px] border text-[15px] font-bold ${draft.restMin === m ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-bg"}`}
+                  >
+                    {m} min
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {step === 4 && (
+          <section className="space-y-4">
+            <h1 className="font-[family-name:var(--font-display)] text-[24px]">{t("notifyLabel", undefined, lang)}</h1>
+            <p className="text-[15px] leading-snug text-ink2">{t("notifyDesc", undefined, lang)}</p>
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await subscribePush(draft.lang);
+                setDraft((d) => ({ ...d, notify: ok }));
+              }}
+              className="min-h-14 w-full rounded-[16px] bg-teduh text-[16px] font-bold text-white"
+            >
+              {draft.notify ? "Notifikasi dibenarkan" : "Benarkan notifikasi"}
+            </button>
+            <div className="rounded-[14px] bg-bg p-3 text-[13px] text-ink2">
+              <p className="font-bold text-ink">Tip bateri telefon & Skrin Utama:</p>
+              <ul className="mt-1 list-disc space-y-1 pl-4">
+                <li>Android (Xiaomi / Samsung / Oppo / Vivo): tetapkan bateri pelayar kepada <b>Tiada sekatan</b>.</li>
+                <li>iPhone Safari: tekan ikon Kongsi → <b>Tambah ke Skrin Utama</b> untuk notifikasi PWA.</li>
+              </ul>
+            </div>
+          </section>
+        )}
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <button type="button" disabled={busy} onClick={() => void finish()} className="min-h-12 rounded-[14px] border border-line bg-surface font-semibold text-ink2">
+          {t("skip", undefined, lang)}
+        </button>
+        {step < 4 ? (
+          <button type="button" onClick={() => setStep((s) => s + 1)} className="min-h-12 rounded-[14px] bg-teduh font-bold text-white">
+            {t("next", undefined, lang)}
+          </button>
+        ) : (
+          <button type="button" disabled={busy} onClick={() => void finish()} className="min-h-12 rounded-[14px] bg-teduh font-bold text-white">
+            {t("finish", undefined, lang)}
+          </button>
+        )}
+      </div>
+    </main>
+  );
+}

@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "smoke:ilmu": "tsx scripts/ilmu-smoke.ts"
+    "smoke:ilmu": "tsx scripts/ilmu-smoke.ts",
+    "eval:guard": "tsx eval/guard_eval.ts",
+    "eval:ocr": "tsx eval/ocr_eval.ts",
+    "eval:asr": "tsx eval/asr_eval.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -1,6 +1,7 @@
 // Hari Ini payload for GET /api/today. Server-only. Contract: docs/03 §7; data age: docs/01 §7.2.
 // Code decides every number here; ILMU only phrases the alert line and the "Kenapa?" text (with template fallback).
 import { ageState, dataAgeMin, type AgeState } from "@/lib/dataAge";
+import { findArea } from "@/lib/areas";
 import { posterior, type HourlyRow } from "@/lib/earnings";
 import { projectExposure } from "@/lib/exposure";
 import { phraseAlert, phraseExplain, type Lang, type Phrased, type PhraseFacts } from "@/lib/ilmu/phrase";
@@ -19,9 +20,11 @@ export type TodayQuery = {
   lat: number;
   lon: number;
   locationSource: "gps" | "default";
+  areaLabel?: string;
   shiftStartMin: number;
   shiftEndMin: number;
   restMin: 15 | 20 | 30;
+  newWorker?: boolean;
   simulate: boolean;
   lang: Lang;
 };
@@ -34,6 +37,7 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery } | { ok: false; error: string } {
   const latS = p.get("lat");
   const lonS = p.get("lon");
+  const gridS = p.get("grid");
   let lat: number = DEFAULT_LOCATION.lat;
   let lon: number = DEFAULT_LOCATION.lon;
   let locationSource: TodayQuery["locationSource"] = "default";
@@ -44,6 +48,14 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
       return { ok: false, error: "lat and lon must both be valid numbers" };
     }
     locationSource = "gps";
+  } else if (gridS) {
+    const m = gridS.match(/^(-?\d+(?:\.\d+)?)_(-?\d+(?:\.\d+)?)$/);
+    if (!m) return { ok: false, error: "grid must be lat_lon" };
+    lat = Number(m[1]);
+    lon = Number(m[2]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      return { ok: false, error: "grid coordinates out of range" };
+    }
   }
   const shiftStartMin = toMin(p.get("start") ?? "10:00");
   const shiftEndMin = toMin(p.get("end") ?? "21:00");
@@ -57,9 +69,29 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
   if (sim !== null && sim !== "noon") return { ok: false, error: "simulate must be noon" };
   const lang = p.get("lang") ?? "ms";
   if (lang !== "ms" && lang !== "en") return { ok: false, error: "lang must be ms or en" };
+  const areaLabel = p.get("area")?.trim().slice(0, 80) || null;
+  if (latS === null && lonS === null && !gridS && areaLabel) {
+    const found = findArea(areaLabel);
+    if (found) {
+      lat = found.lat;
+      lon = found.lon;
+    }
+  }
+  const newWorker = p.get("exp") === "new";
   return {
     ok: true,
-    q: { lat, lon, locationSource, shiftStartMin, shiftEndMin, restMin: restMin as 15 | 20 | 30, simulate: sim === "noon", lang },
+    q: {
+      lat,
+      lon,
+      locationSource,
+      ...(areaLabel ? { areaLabel } : {}),
+      shiftStartMin,
+      shiftEndMin,
+      restMin: restMin as 15 | 20 | 30,
+      ...(newWorker ? { newWorker: true } : {}),
+      simulate: sim === "noon",
+      lang,
+    },
   };
 }
 
@@ -167,7 +199,7 @@ export async function buildToday(
   let risk: TodayPayload["risk"];
   if (w) {
     const c = w.current;
-    const a = assessRisk({ tempC: c.tempC, rhPct: c.rhPct, solarWm2: c.solarWm2, newWorker: false });
+    const a = assessRisk({ tempC: c.tempC, rhPct: c.rhPct, solarWm2: c.solarWm2, newWorker: Boolean(q.newWorker) });
     risk = {
       level: a.level,
       label: { ms: LEVEL_LABEL[a.level].ms, en: LEVEL_LABEL[a.level].en },
@@ -197,7 +229,7 @@ export async function buildToday(
   if (w) {
     const hours = shiftHours(w, date, q.shiftStartMin, q.shiftEndMin);
     for (const [hour, s] of hours) {
-      const a = assessRisk({ tempC: s.tempC, rhPct: s.rhPct, solarWm2: s.solarWm2, newWorker: false });
+      const a = assessRisk({ tempC: s.tempC, rhPct: s.rhPct, solarWm2: s.solarWm2, newWorker: Boolean(q.newWorker) });
       forecast.push({ hour: hhmm(hour * 60), hiC: r1(a.hiC), level: a.level, rainPct: s.rainPct, expRmPerHour: rmFor(hour) });
     }
     for (let m = q.shiftStartMin; m + SLOT_MIN <= q.shiftEndMin; m += SLOT_MIN) {
@@ -257,7 +289,7 @@ export async function buildToday(
       lat: q.lat,
       lon: q.lon,
       source: q.locationSource,
-      label: null,
+      label: q.areaLabel ?? null,
     },
     risk,
     forecast,

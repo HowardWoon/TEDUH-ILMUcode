@@ -14,7 +14,7 @@ export function formatRM(rm: number | null): string | null {
 export function todayUrl(o: {
   coords: { lat: number; lon: number } | null;
   simulate: boolean;
-  prefs?: Pick<Prefs, "shiftStart" | "shiftEnd" | "restMin" | "lang"> | null;
+  prefs?: (Pick<Prefs, "shiftStart" | "shiftEnd" | "restMin" | "lang"> & Partial<Pick<Prefs, "experience" | "area">>) | null;
 }): string {
   const p = new URLSearchParams();
   if (o.coords) {
@@ -26,6 +26,8 @@ export function todayUrl(o: {
     p.set("end", o.prefs.shiftEnd);
     p.set("rest", String(o.prefs.restMin));
     p.set("lang", apiLang(o.prefs.lang));
+    if (o.prefs.experience === "new") p.set("exp", "new");
+    if (!o.coords && o.prefs.area) p.set("area", o.prefs.area);
   }
   if (o.simulate) p.set("simulate", "noon");
   const qs = p.toString();

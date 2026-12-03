@@ -1,0 +1,92 @@
+// Voice tool-calling agent (ilmu-v3.1). Max 3 tool rounds, strictly guarded, deterministic fallback.
+import type OpenAI from "openai";
+import { callIlmu, getIlmu, logIlmu, M } from "@/lib/ilmu/client";
+import { guard } from "@/lib/ilmu/guard";
+import { loadPrompt } from "@/lib/prompts";
+import { detectSymptom, keywordFallback, type VoiceReply } from "./fallback";
+import { runAgentTool, TOOLS, type ToolContext, type ToolTraceItem } from "./tools";
+
+const FALLBACK_AGENT_PROMPT = `You are TEDUH, a heat-safety helper for Malaysian delivery riders. Reply in {lang}, in 1-2 short spoken sentences, friendly rider tone.
+Always call tools before stating any heat level, time, distance or ringgit amount. Use ONLY numbers returned by tools.
+Never say the rider is "safe" or "selamat" or "not safe". Never give medical advice.
+If the rider mentions any symptom (dizzy, pening, nak pitam, muntah, sakit kepala, 头晕, confused), call open_unwell and tell them to press 999 if it is serious.
+If asked "safe or not?" or "selamat ke?", give the current level and one action instead.`;
+
+const LANG_LABEL: Record<ToolContext["lang"], string> = {
+  ms: "Bahasa Melayu (casual rider tone)",
+  en: "simple English",
+  zh: "simple Chinese (Malaysian tone)",
+  ta: "simple English or Tamil",
+};
+
+export async function answerVoiceQuestion(transcript: string, ctx: ToolContext): Promise<VoiceReply> {
+  // Hard safety guarantee: symptom keywords ALWAYS trigger open_unwell immediately.
+  if (detectSymptom(transcript)) {
+    return keywordFallback(transcript, ctx.today, ctx.lang);
+  }
+
+  if (!getIlmu()) {
+    return keywordFallback(transcript, ctx.today, ctx.lang);
+  }
+
+  const sysPrompt = loadPrompt("agent.v1.md", FALLBACK_AGENT_PROMPT).replace("{lang}", LANG_LABEL[ctx.lang]);
+  const msgs: OpenAI.Chat.ChatCompletionMessageParam[] = [
+    { role: "system", content: sysPrompt },
+    { role: "user", content: transcript },
+  ];
+  const facts: unknown[] = [];
+  const trace: ToolTraceItem[] = [];
+  let openUnwell = false;
+  let logged: "rest" | "water" | undefined;
+
+  for (let round = 0; round < 3; round++) {
+    const res = await callIlmu(
+      "voice_agent",
+      M.agent,
+      (c) =>
+        c.chat.completions.create({
+          model: M.agent,
+          messages: msgs,
+          tools: TOOLS as unknown as OpenAI.Chat.ChatCompletionTool[],
+          tool_choice: "auto",
+          max_tokens: 300,
+          temperature: 0.3,
+        }),
+      { lang: ctx.lang },
+    );
+    if (!res.ok) return keywordFallback(transcript, ctx.today, ctx.lang);
+
+    const msg = res.value.choices[0]?.message;
+    if (!msg) return keywordFallback(transcript, ctx.today, ctx.lang);
+
+    if (!msg.tool_calls?.length) {
+      const reply = msg.content?.trim() ?? "";
+      const g = guard(reply, facts);
+      if (g.ok) {
+        return { text: reply, toolTrace: trace, guard: "pass", openUnwell, logged, source: "ilmu" };
+      }
+      await logIlmu({ feature: "voice_agent", model: M.agent, latency_ms: res.latency_ms, fallback: true, guard_reason: g.reason, lang: ctx.lang });
+      const fb = keywordFallback(transcript, ctx.today, ctx.lang);
+      return { ...fb, toolTrace: trace.length ? trace : fb.toolTrace, guard: "fallback" };
+    }
+
+    msgs.push(msg);
+    for (const tc of msg.tool_calls) {
+      if (tc.type !== "function") continue;
+      const t0 = Date.now();
+      let parsedArgs: Record<string, unknown> = {};
+      try {
+        parsedArgs = JSON.parse(tc.function.arguments || "{}") as Record<string, unknown>;
+      } catch { /* empty */ }
+      const r = await runAgentTool(tc.function.name, parsedArgs, ctx);
+      if (r.openUnwell) openUnwell = true;
+      if (r.logged) logged = r.logged;
+      facts.push(r.out);
+      trace.push({ tool: tc.function.name, args: parsedArgs, ms: Date.now() - t0 });
+      msgs.push({ role: "tool", tool_call_id: tc.id, content: JSON.stringify(r.out) });
+    }
+  }
+
+  const fb = keywordFallback(transcript, ctx.today, ctx.lang);
+  return { ...fb, toolTrace: trace.length ? trace : fb.toolTrace, guard: "fallback" };
+}

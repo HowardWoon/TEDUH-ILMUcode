@@ -1,11 +1,208 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { authHeaders } from "@/lib/deviceToken";
 import { t } from "@/lib/i18n";
+import type { TodayPayload } from "@/lib/today";
+import { todayUrl } from "@/lib/todayView";
+import { usePrefs } from "@/lib/usePrefs";
+import { HoldToTalk } from "@/components/HoldToTalk";
+import { HudStrip } from "@/components/HudStrip";
+import { VOICE_SPEED_KEY } from "@/components/SettingsSheet";
+import { UnwellOverlay } from "@/components/UnwellOverlay";
 
-export default function Page() {
+const MUTE_KEY = "teduh.mute";
+
+export default function TungguPage() {
+  const { prefs } = usePrefs();
+  const lang = prefs.lang;
+  const [today, setToday] = useState<TodayPayload | null>(null);
+  const [mute, setMute] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [textInput, setTextInput] = useState("");
+  const [transcript, setTranscript] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const audioUnlocked = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const unwellRef = useRef<HTMLDialogElement>(null);
+  const alertedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    try {
+      setMute(localStorage.getItem(MUTE_KEY) === "1");
+    } catch { /* ignore */ }
+  }, []);
+
+  const fetchToday = useCallback(async () => {
+    try {
+      const res = await fetch(todayUrl({ coords: null, simulate: false, prefs }), { cache: "no-store", headers: authHeaders() });
+      if (!res.ok) return;
+      const p = (await res.json()) as TodayPayload;
+      setToday(p);
+
+      // Proactive template alert when risk is high/very_high or <= 5 min before rest.
+      const sig = `${p.risk.level}-${p.plan?.restStart ?? ""}`;
+      if (alertedRef.current !== sig && (p.risk.level === "high" || p.risk.level === "very_high" || (p.plan && p.plan.minutesUntil <= 5))) {
+        alertedRef.current = sig;
+        setToast(p.alertLine.text);
+      }
+    } catch { /* offline */ }
+  }, [prefs]);
+
+  useEffect(() => {
+    void fetchToday();
+    const id = setInterval(() => void fetchToday(), 5 * 60_000);
+    return () => clearInterval(id);
+  }, [fetchToday]);
+
+  function unlockAudio() {
+    if (audioUnlocked.current || typeof window === "undefined") return;
+    try {
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (Ctx) {
+        const ctx = new Ctx();
+        void ctx.resume();
+      }
+      audioUnlocked.current = true;
+    } catch { /* ignore */ }
+  }
+
+  function playBase64Mp3(b64: string) {
+    if (mute) return;
+    try {
+      const audio = new Audio(`data:audio/mp3;base64,${b64}`);
+      audioRef.current?.pause();
+      audioRef.current = audio;
+      void audio.play().catch(() => null);
+    } catch { /* ignore */ }
+  }
+
+  function toggleMute() {
+    const next = !mute;
+    setMute(next);
+    if (next) audioRef.current?.pause();
+    try { localStorage.setItem(MUTE_KEY, next ? "1" : "0"); } catch { /* ignore */ }
+  }
+
+  async function submitVoice(input: { blob?: Blob; text?: string }) {
+    unlockAudio();
+    setBusy(true);
+    setToast(null);
+    try {
+      let speed = 1.0;
+      try { speed = Number(localStorage.getItem(VOICE_SPEED_KEY) ?? "1") || 1; } catch { /* ignore */ }
+      const fd = new FormData();
+      if (input.blob) {
+        const ext = input.blob.type.includes("mp4") ? "q.mp4" : "q.webm";
+        fd.append("audio", input.blob, ext);
+      } else if (input.text) {
+        fd.append("text", input.text);
+      }
+      fd.append("lang", lang);
+      fd.append("voice", prefs.voice === "male" ? "voice_2" : "voice_1");
+      fd.append("speed", String(speed));
+      fd.append("mute", mute ? "1" : "0");
+      fd.append("start", prefs.shiftStart);
+      fd.append("end", prefs.shiftEnd);
+      fd.append("rest", String(prefs.restMin));
+      if (prefs.area) fd.append("area", prefs.area);
+      if (prefs.experience === "new") fd.append("exp", "new");
+
+      const res = await fetch("/api/voice/ask", { method: "POST", headers: authHeaders(), body: fd });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        setToast(t("loadFailed", undefined, lang));
+        return;
+      }
+      setTranscript(data.transcript ?? input.text ?? "");
+      setReplyText(data.replyText ?? "");
+      if (data.audioBase64 && !mute) playBase64Mp3(data.audioBase64);
+      if (data.openUnwell) unwellRef.current?.showModal();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function quickLog(type: "water" | "rest") {
+    unlockAudio();
+    await fetch("/api/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ type, level: today?.risk.level, hiC: today?.risk.hiC }),
+    }).catch(() => null);
+    setToast(t(type === "water" ? "loggedWater" : "loggedRest", undefined, lang));
+  }
+
   return (
-    <main className="px-4 pt-6">
-      <h1 className="font-[family-name:var(--font-display)] text-[28px] text-ink">{t("tabWait")}</h1>
-      <p className="mt-2 text-[16px] font-semibold text-teduh">{t("comingSoon")}</p>
-      <p className="mt-2 text-[15px] text-ink2">{t("waitSoon")}</p>
+    <main className="min-h-[calc(100dvh-136px)] space-y-3 bg-mode px-3 pt-4 pb-4 text-white">
+      <HudStrip p={today} lang={lang} />
+
+      {toast && (
+        <p role="status" className="rounded-[14px] bg-[#FEF6D8] px-3 py-2 text-[14px] font-semibold text-[#0F2A23]">
+          {toast}
+        </p>
+      )}
+
+      {lang === "ta" && (
+        <p className="rounded-[14px] bg-white/15 px-3 py-2 text-[14px] font-semibold">
+          {t("tamilTextNotice", undefined, lang)}
+        </p>
+      )}
+
+      {lang !== "ta" && (
+        <HoldToTalk
+          disabled={busy}
+          lang={lang}
+          onFirstInteract={unlockAudio}
+          onRecorded={(blob) => void submitVoice({ blob })}
+          onError={(msg) => setToast(msg)}
+        />
+      )}
+
+      {busy && <p role="status" className="text-center text-[14px] font-semibold text-[#DCEFE6]">{t("thinking", undefined, lang)}</p>}
+
+      {(transcript || replyText) && (
+        <section className="space-y-2 rounded-[18px] bg-white/10 p-3.5 text-[15px]">
+          {transcript && <p><b className="text-[#DCEFE6]">{t("youSaid", undefined, lang)}:</b> {transcript}</p>}
+          {replyText && <p><b className="text-[#DCEFE6]">{t("teduhSaid", undefined, lang)}:</b> {replyText}</p>}
+        </section>
+      )}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!textInput.trim() || busy) return;
+          const q = textInput.trim();
+          setTextInput("");
+          void submitVoice({ text: q });
+        }}
+        className="flex gap-2"
+      >
+        <input
+          type="text"
+          value={textInput}
+          onChange={(e) => setTextInput(e.target.value)}
+          placeholder={t("typePlaceholder", undefined, lang)}
+          className="min-h-12 flex-1 rounded-[14px] border border-white/25 bg-white/10 px-3 text-[15px] text-white placeholder:text-white/60"
+        />
+        <button type="submit" disabled={busy || !textInput.trim()} className="min-h-12 rounded-[14px] bg-white px-4 font-bold text-[#0C3B2E] disabled:opacity-50">
+          {t("send", undefined, lang)}
+        </button>
+      </form>
+
+      <div className="grid grid-cols-3 gap-2">
+        <button type="button" onClick={toggleMute} aria-pressed={mute} className="min-h-12 rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
+          {mute ? t("unmute", undefined, lang) : t("mute", undefined, lang)}
+        </button>
+        <button type="button" onClick={() => void quickLog("water")} className="min-h-12 rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
+          {t("drankWater", undefined, lang)}
+        </button>
+        <button type="button" onClick={() => void quickLog("rest")} className="min-h-12 rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
+          {t("rested", undefined, lang)}
+        </button>
+      </div>
+
+      <UnwellOverlay ref={unwellRef} />
     </main>
   );
 }
