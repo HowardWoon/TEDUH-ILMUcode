@@ -52,6 +52,16 @@ export default function PendapatanPage() {
       .catch(() => null);
   }, []);
 
+  // Unsaved rows are a draft: warn before the tab close/refresh would silently discard them.
+  useEffect(() => {
+    const hasDraft = rows.length > 0;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasDraft) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [rows.length]);
+
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setNotice(null);
@@ -124,9 +134,11 @@ export default function PendapatanPage() {
             setCurve({ hours: data.saved ? data.posterior : p.hours, days: data.saved ? data.days : p.days });
           } catch { /* ignore */ }
         }
-        setNotice(t("savedOk", undefined, lang));
+        // Honest status: server-synced vs this-device-only are different facts, and the rider
+        // must know which one happened (device loss means data loss in the local case).
+        setNotice(data.saved ? t("savedSynced", undefined, lang) : t("savedLocal", undefined, lang));
       } else {
-        setNotice(t("loadFailed", undefined, lang));
+        setNotice(data?.error === "db_error" ? t("saveDbError", undefined, lang) : t("loadFailed", undefined, lang));
       }
     } finally {
       setSaving(false);
@@ -186,9 +198,15 @@ export default function PendapatanPage() {
       )}
 
       {rows.length === 0 && (
-        <button type="button" onClick={addRow} className="min-h-12 w-full rounded-[14px] border border-line bg-surface font-semibold text-teduh">
-          {t("addManualRow", undefined, lang)}
-        </button>
+        <>
+          <section className="rounded-[18px] bg-surface p-3.5">
+            <h2 className="text-[15px] font-bold">{t("earningsWhyTitle", undefined, lang)}</h2>
+            <p className="mt-1 text-[13px] leading-snug text-ink2">{t("earningsWhyBody", undefined, lang)}</p>
+          </section>
+          <button type="button" onClick={addRow} className="min-h-12 w-full rounded-[14px] border border-line bg-surface font-semibold text-teduh">
+            {t("addManualRow", undefined, lang)}
+          </button>
+        </>
       )}
 
       <EarningsCurve hours={curve.hours} days={curve.days} shiftStart={prefs.shiftStart} shiftEnd={prefs.shiftEnd} lang={lang} />

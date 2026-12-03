@@ -9,7 +9,8 @@ const COPY: Record<PrefLang, { title: string; points: string[]; back: string }> 
     title: "Privasi & Had TEDUH",
     points: [
       "Tiada nama, nombor telefon, nombor IC atau akaun bank diminta.",
-      "Tangkapan skrin pendapatan diproses dalam memori sahaja dan tidak pernah disimpan.",
+      "Tangkapan skrin pendapatan dihantar ke perkhidmatan ILMU Vision untuk membaca masa dan jumlah order. TEDUH sendiri tidak menyimpan gambar itu, tetapi dasar simpan penyedia belum disahkan secara bertulis - anggap gambar sebagai data yang keluar dari telefon anda.",
+      "Jumlah pendapatan disimpan secara tanpa nama mengikut pelayar/peranti (tiada log masuk). Peranti baharu atau data laman dikosongkan tidak boleh memulihkannya.",
       "Jawapan senarai semak kesihatan tidak disimpan di mana-mana pelayan.",
       "Koordinat GPS dibundarkan kepada ~1 km (0.01 darjah) untuk cuaca dan tempat teduh.",
       "Rekod peristiwa dipadam automatik selepas 30 hari, atau bila-bila masa melalui Tetapan → Padam data saya.",
@@ -21,7 +22,8 @@ const COPY: Record<PrefLang, { title: string; points: string[]; back: string }> 
     title: "Privacy & Limits",
     points: [
       "No name, phone number, IC or bank account is collected.",
-      "Earnings screenshots are read in memory and never stored on disk or database.",
+      "Earnings screenshots are sent to the ILMU Vision service to read order times and amounts. TEDUH itself never stores the image, but we have not yet received written confirmation of the provider's retention policy, so treat the screenshot as data leaving your phone.",
+      "Earnings totals are stored anonymously per browser/device (no login). A new device or cleared site data cannot recover them.",
       "Unwell checklist answers stay in memory only and are never saved.",
       "Location is rounded to ~1 km (0.01 deg) for weather and nearby shade spots.",
       "Event logs expire after 30 days, or immediately via Settings → Delete my data.",
@@ -33,7 +35,8 @@ const COPY: Record<PrefLang, { title: string; points: string[]; back: string }> 
     title: "隐私与使用限制",
     points: [
       "不收集姓名、电话号码、身份证号码或银行账户资料。",
-      "收入截图仅在内存中识别，绝不保存到硬盘或数据库。",
+      "收入截图会发送至 ILMU Vision 识别服务读取订单时间和金额。TEDUH 本身不保存该图片，但服务商保留政策尚未获书面确认 - 请将截图视为离开您手机的数据。",
+      "收入总额按浏览器/设备匿名保存（无需登录）。换设备或清除网站数据后无法恢复。",
       "健康检查清单作答仅留在本机内存中，从不上传或存储。",
       "GPS 位置仅按约 1 公里范围取整（0.01 度），用于查询天气与附近遮荫点。",
       "活动记录会在 30 天后自动清除，您也可随时在设置中点击「删除我的数据」立即清除。",
@@ -45,7 +48,8 @@ const COPY: Record<PrefLang, { title: string; points: string[]; back: string }> 
     title: "தனியுரிமை & வரம்புகள்",
     points: [
       "பெயர், தொலைபேசி எண், அடையாள அட்டை அல்லது வங்கி கணக்கு விவரம் சேகரிக்கப்படாது.",
-      "வருமானப் படங்கள் நினைவகத்தில் மட்டுமே படிக்கப்படும்; சேமிக்கப்படாது.",
+      "வருமானப் படங்கள் ஆர்டர் நேரம்/தொகையை படிக்க ILMU Vision சேவைக்கு அனுப்படும். TEDUH அந்தப் படத்தை சேமிக்காது; வழங்குநர் சேமிப்பு கொள்கை இன்னும் எழுத்துறுதியில்லை. படம் போனை விட்டு வெளியேறும் தரவாக கருத்துங்கள்.",
+      "வருமான தொகைகள் உலாவி/சாதனம் பேரில்லாமே சேமிக்கப்படும் (உள்நுழைவு இல்லை). புதிய சாதனம் அல்லது அழிக்கப்பட்ட தரவை மீட்ட முடியாது.",
       "உடல்நலக் கேள்வி பதில்கள் நினைவகத்தில் மட்டுமே இருக்கும்; சேமிக்கப்படாது.",
       "வானிலை மற்றும் நிழல் இடங்களை அறிய இடம் ~1 கிமீ அளவிற்கு மட்டும் எடுக்கப்படும்.",
       "பதிவுகள் 30 நாட்களில் தானாக அழியும், அல்லது அமைப்புகள் → என் தரவை அழி மூலம் உடனே நீக்கலாம்.",

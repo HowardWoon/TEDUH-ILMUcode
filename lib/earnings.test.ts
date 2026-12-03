@@ -66,7 +66,7 @@ describe("posterior (Gamma-Poisson, α0=2, β0=1)", () => {
     expect(p.days).toBe(0);
     expect(p.meanFareRM).toBeNull();
     expect(p.hours).toHaveLength(24);
-    expect(p.hours[12]).toEqual({ hour: 12, alpha: 2, beta: 1, ordersPerHour: 2, rmPerHour: null });
+    expect(p.hours[12]).toMatchObject({ hour: 12, alpha: 2, beta: 1, ordersPerHour: 2, rmPerHour: null, recordedRm: null, observedDays: 0 });
   });
 
   it("updates α with orders and β with the hour's own days; RM/h = λ × mean fare", () => {
@@ -76,7 +76,7 @@ describe("posterior (Gamma-Poisson, α0=2, β0=1)", () => {
     ]);
     expect(p.days).toBe(1);
     expect(p.meanFareRM).toBe(6);
-    expect(p.hours[12]).toEqual({ hour: 12, alpha: 5, beta: 2, ordersPerHour: 2.5, rmPerHour: 15 });
+    expect(p.hours[12]).toMatchObject({ hour: 12, alpha: 5, beta: 2, ordersPerHour: 2.5, rmPerHour: 15, recordedRm: 18, observedDays: 1 });
     expect(p.hours[13]).toMatchObject({ alpha: 3, beta: 2, ordersPerHour: 1.5, rmPerHour: 9 });
     // hour 10 was never uploaded: prior only, RM unknown
     expect(p.hours[10]).toMatchObject({ alpha: 2, beta: 1, ordersPerHour: 2, rmPerHour: null });
@@ -89,6 +89,21 @@ describe("posterior (Gamma-Poisson, α0=2, β0=1)", () => {
     ]);
     expect(p.days).toBe(2);
     expect(p.hours[12]).toMatchObject({ alpha: 8, beta: 3 });
+  });
+
+  it("recordedRm is the actual recorded total, never inflated by the prior (RM55 stays 55)", () => {
+    const p = posterior([{ date: "2026-12-04", hour: 12, orders: 1, rm: 55 }]);
+    expect(p.hours[12].recordedRm).toBe(55);
+    expect(p.hours[12].rmPerHour).toBe(82.5); // prior-inflated estimate — never shown as a chart bar
+    for (const h of [10, 11, 13, 14, 18]) expect(p.hours[h].recordedRm).toBeNull();
+  });
+
+  it("recordedRm sums across days per hour and reports observedDays", () => {
+    const p = posterior([
+      { date: "2026-12-01", hour: 12, orders: 3, rm: 18 },
+      { date: "2026-12-02", hour: 12, orders: 2, rm: 12 },
+    ]);
+    expect(p.hours[12]).toMatchObject({ recordedRm: 30, observedDays: 2 });
   });
 
   it("hours the rider never uploaded are unknown (null), not low estimates", () => {

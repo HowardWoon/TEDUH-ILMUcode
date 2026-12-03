@@ -9,6 +9,17 @@ export const dynamic = "force-dynamic";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Real-calendar, not-future date check in Malaysia time; JS Date rolls 2026-02-31 into March, so verify components. */
+function isValidEarnDate(s: string): boolean {
+  if (!ISO_DATE.test(s)) return false;
+  const [y, m, d] = s.split("-").map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (d > daysInMonth) return false;
+  const today = mytClock(new Date()).date;
+  return s <= today;
+}
+
 export async function GET(req: Request) {
   const device = await verifyDevice(req);
   const db = getSupabaseAdmin();
@@ -29,7 +40,7 @@ export async function POST(req: Request) {
   if (!body || !Array.isArray(body.rows)) {
     return Response.json({ error: "bad_body" }, { status: 400 });
   }
-  const date = typeof body.date === "string" && ISO_DATE.test(body.date) ? body.date : mytClock(new Date()).date;
+  const date = typeof body.date === "string" && isValidEarnDate(body.date) ? body.date : mytClock(new Date()).date;
   const rows: OrderRow[] = body.rows
     .filter((r): r is { time?: unknown; amountRM?: unknown } => Boolean(r && typeof r === "object"))
     .map((r) => ({ time: String(r.time ?? "").trim(), amountRM: Number(r.amountRM) }));
@@ -50,6 +61,13 @@ export async function POST(req: Request) {
   }
 
   try {
+    // Full-day replace: delete this user's rows for the date first, then insert the new set.
+    // A plain upsert would leave hours the user deleted in the editor alive in the database.
+    // The delete+insert pair is not transactional; if the insert fails after a successful
+    // delete, the day is lost server-side but the client still holds the draft (it is only
+    // cleared after a 2xx) and the local fallback copy, so the user can retry.
+    const del = await db.from("earnings_hourly").delete().eq("user_id", device.userId).eq("day", date);
+    if (del.error) return Response.json({ error: "db_error" }, { status: 502 });
     const upserts = hourly.map((h) => ({ user_id: device.userId, day: date, hour: h.hour, orders: h.orders, rm: h.rm }));
     const { error } = await db.from("earnings_hourly").upsert(upserts, { onConflict: "user_id,day,hour" });
     if (error) return Response.json({ error: "db_error" }, { status: 502 });

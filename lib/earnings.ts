@@ -14,6 +14,10 @@ export type HourPosterior = {
   beta: number;
   ordersPerHour: number;
   rmPerHour: number | null;
+  /** Total RM actually recorded in this hour across days; null when nothing was ever recorded. */
+  recordedRm: number | null;
+  /** Distinct days this hour appears in the data. */
+  observedDays: number;
 };
 
 const toSen = (rm: number) => Math.round(rm * 100);
@@ -66,6 +70,7 @@ export function hourlyTotals(rows: readonly OrderRow[]): { hour: number; orders:
  */
 export function posterior(rows: readonly HourlyRow[]) {
   const ordersByHour = new Array<number>(24).fill(0);
+  const rmByHour = new Array<number>(24).fill(0);
   const daysByHour = new Array<number>(24).fill(0);
   const daysByHourSet = Array.from({ length: 24 }, () => new Set<string>());
   let totalOrders = 0;
@@ -76,6 +81,7 @@ export function posterior(rows: readonly HourlyRow[]) {
       daysByHour[r.hour] += 1;
     }
     ordersByHour[r.hour] += r.orders;
+    rmByHour[r.hour] += toSen(r.rm);
     totalOrders += r.orders;
     totalSen += toSen(r.rm);
   }
@@ -91,6 +97,8 @@ export function posterior(rows: readonly HourlyRow[]) {
       beta,
       ordersPerHour,
       rmPerHour: meanFareRM === null || daysByHour[hour] === 0 ? null : ordersPerHour * meanFareRM,
+      recordedRm: daysByHour[hour] === 0 ? null : rmByHour[hour] / 100,
+      observedDays: daysByHour[hour],
     };
   });
   return { days, meanFareRM, hours };

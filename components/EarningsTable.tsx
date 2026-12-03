@@ -20,6 +20,13 @@ export function EarningsTable({
   onRemove: (id: string) => void;
   lang: UiLang;
 }) {
+  /** Riders type "1205" or "12:05"; normalise keystrokes into HH:MM so no colon key is needed. */
+  const onTime = (id: string, raw: string) => {
+    const digits = raw.replace(/\D/g, "").slice(0, 4);
+    const time = digits.length >= 3 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
+    onChange(id, "time", time);
+  };
+
   return (
     <div className="overflow-hidden rounded-[16px] border border-line bg-surface">
       <table className="w-full text-left text-[15px]">
@@ -42,10 +49,12 @@ export function EarningsTable({
                   <input
                     type="text"
                     inputMode="numeric"
+                    pattern="[0-9]*"
                     aria-label={t("timeCol", undefined, lang)}
+                    aria-invalid={badTime}
                     value={r.time}
-                    onChange={(e) => onChange(r.id, "time", e.target.value)}
-                    placeholder="12:05"
+                    onChange={(e) => onTime(r.id, e.target.value)}
+                    placeholder="1205"
                     className={`min-h-12 w-full rounded-[10px] border px-2 font-mono text-[15px] ${badTime ? "border-[#C21F1F]" : "border-line bg-bg"}`}
                   />
                 </td>
@@ -55,7 +64,9 @@ export function EarningsTable({
                     step="0.10"
                     min="1"
                     max="100"
+                    inputMode="decimal"
                     aria-label={t("rmCol", undefined, lang)}
+                    aria-invalid={badAmt}
                     value={r.amountRM}
                     onChange={(e) => onChange(r.id, "amountRM", e.target.value)}
                     placeholder="6.20"
