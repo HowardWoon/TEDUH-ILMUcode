@@ -169,6 +169,8 @@ dialog::backdrop { background: rgb(15 42 35 / 0.55); }
 
 @keyframes teduh-pulse { 50% { opacity: 0.5; } }
 .skeleton { background: #D5E0DA; border-radius: 16px; animation: teduh-pulse 1.2s ease-in-out infinite; }
+/* inner elements of a structured skeleton: lighter than the container so shapes read as outlines */
+.skeleton .skeleton-line { background: #C2D2CA; border-radius: 7px; animation: teduh-pulse 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

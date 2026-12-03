@@ -226,10 +226,43 @@ export default function HariIni() {
         </div>
       ) : (
         <div aria-busy="true" aria-label={t("loading", undefined, lang)} className="space-y-2 px-3">
-          <div className="skeleton h-[250px] rounded-[26px]" />
-          <div className="skeleton h-[120px]" />
-          <div className="skeleton h-[72px]" />
-          <div className="skeleton h-[110px]" />
+          {/* Structured skeleton: each block mirrors the real card it becomes, so the load
+              reads as "TEDUH is preparing your heat picture", not a broken gray page. */}
+          <p className="flex items-center gap-2 py-1 text-[13px] font-semibold text-teduh">
+            <span aria-hidden="true" className="inline-block h-2 w-2 animate-pulse rounded-full bg-teduh" />
+            {t("loadStatus", undefined, lang)}
+          </p>
+          {/* RiskCard: level word, big temperature, chips, alert strip */}
+          <div className="skeleton space-y-3 rounded-[26px] p-4">
+            <div className="skeleton-line w-[38%] h-6" />
+            <div className="skeleton-line w-[46%] h-12" />
+            <div className="flex gap-1.5">
+              <div className="skeleton-line h-5 w-20 rounded-full" />
+              <div className="skeleton-line h-5 w-16 rounded-full" />
+              <div className="skeleton-line h-5 w-24 rounded-full" />
+            </div>
+            <div className="skeleton-line h-12 w-full rounded-[16px] opacity-70" />
+          </div>
+          {/* Rehat strip: title + hour columns */}
+          <div className="skeleton space-y-2 rounded-[18px] p-3">
+            <div className="skeleton-line h-4 w-[45%]" />
+            <div className="flex items-end gap-1">
+              {Array.from({ length: 12 }, (_, i) => (
+                <div key={i} className="skeleton-line flex-1 rounded-t-[3px]" style={{ height: `${16 + ((i * 13) % 30)}px` }} />
+              ))}
+            </div>
+          </div>
+          {/* Stats tiles */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="skeleton h-[72px] rounded-[16px]" />
+            <div className="skeleton h-[72px] rounded-[16px]" />
+            <div className="skeleton h-[72px] rounded-[16px]" />
+          </div>
+          {/* Battery + nearest spot */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="skeleton h-[110px] rounded-[18px]" />
+            <div className="skeleton h-[110px] rounded-[18px]" />
+          </div>
           {slow && (
             <div className="rounded-[18px] bg-surface p-3">
               <p className="text-[14px] font-semibold">{t("slowLoad", undefined, lang)}</p>
