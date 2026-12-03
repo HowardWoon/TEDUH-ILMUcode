@@ -2,6 +2,7 @@
 import type OpenAI from "openai";
 import { callIlmu, getIlmu, logIlmu, M } from "@/lib/ilmu/client";
 import { guard } from "@/lib/ilmu/guard";
+import { matchesLang } from "@/lib/ilmu/phrase";
 import { loadPrompt } from "@/lib/prompts";
 import { detectSymptom, keywordFallback, type VoiceReply } from "./fallback";
 import { runAgentTool, TOOLS, type ToolContext, type ToolTraceItem } from "./tools";
@@ -62,10 +63,18 @@ export async function answerVoiceQuestion(transcript: string, ctx: ToolContext):
     if (!msg.tool_calls?.length) {
       const reply = msg.content?.trim() ?? "";
       const g = guard(reply, facts);
-      if (g.ok) {
+      const langOk = matchesLang(reply, ctx.lang);
+      if (g.ok && langOk) {
         return { text: reply, toolTrace: trace, guard: "pass", openUnwell, logged, source: "ilmu" };
       }
-      await logIlmu({ feature: "voice_agent", model: M.agent, latency_ms: res.latency_ms, fallback: true, guard_reason: g.reason, lang: ctx.lang });
+      await logIlmu({
+        feature: "voice_agent",
+        model: M.agent,
+        latency_ms: res.latency_ms,
+        fallback: true,
+        guard_reason: !g.ok ? g.reason : `wrong_lang:${ctx.lang}`,
+        lang: ctx.lang,
+      });
       const fb = keywordFallback(transcript, ctx.today, ctx.lang);
       return { ...fb, toolTrace: trace.length ? trace : fb.toolTrace, guard: "fallback" };
     }

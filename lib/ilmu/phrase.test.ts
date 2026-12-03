@@ -100,6 +100,12 @@ describe("phraseAlert / phraseExplain", () => {
     await expect(phraseAlert(high, "ms")).resolves.toMatchObject({ source: "template" });
   });
 
+  it("falls back to the template when ILMU answers in the wrong language", async () => {
+    callIlmu.mockResolvedValue(reply("Haba rendah sikit, 41.2°C, rehat 14:15."));
+    await expect(phraseAlert(high, "zh")).resolves.toEqual({ text: alertTemplate(high, "zh"), source: "template" });
+    await expect(phraseAlert(high, "en")).resolves.toEqual({ text: alertTemplate(high, "en"), source: "template" });
+  });
+
   it("never calls ILMU when the level cannot be confirmed", async () => {
     await expect(phraseAlert({ ...high, level: null }, "ms")).resolves.toMatchObject({ source: "template" });
     expect(callIlmu).not.toHaveBeenCalled();

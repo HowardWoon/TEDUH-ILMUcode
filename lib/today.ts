@@ -246,10 +246,10 @@ export async function buildToday(
     }
   }
 
-  // Exposure: drain from shift/active start to now with no rest logged.
+  // Exposure: drain from active shift start (or shift start during shift hours). After shift end without an active shift, keep at 100%.
   const drainStart = q.activeFromMin ?? q.shiftStartMin;
   const pastIdx = slots.findIndex((s) => s.startMin >= nowMin);
-  const pastAll = pastIdx === -1 ? slots : slots.slice(0, pastIdx);
+  const pastAll = q.activeFromMin === undefined && pastIdx === -1 ? [] : pastIdx === -1 ? slots : slots.slice(0, pastIdx);
   const past = pastAll.filter((s) => s.startMin >= drainStart);
   const exposurePct = past.length ? (projectExposure(100, past, SLOT_MIN, new Set()).at(-1) ?? 100) : 100;
 

@@ -61,8 +61,11 @@ try {
   check(true, "zh Kenapa? sheet opened and closed");
   await page.getByRole("button", { name: "午间模拟" }).click();
 
-  // 4. Test Mula Syif (Start Shift) -> battery stays 100% (not 0%!)
-  await page.getByRole("button", { name: "开始上班" }).click();
+  // 4. Test Mula Syif (Start Shift) -> wait for /api/today refresh -> battery stays 100%
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/api/today") && r.url().includes("activeFrom")),
+    page.getByRole("button", { name: "开始上班" }).click(),
+  ]);
   await page.getByText("本次班次自", { exact: false }).waitFor({ timeout: 10000 });
   const afterShiftText = await page.locator("main").innerText();
   check(/100%/.test(afterShiftText), "zh Start Shift: Heat Battery stays 100% on newly started shift");
@@ -72,8 +75,10 @@ try {
   await page.getByRole("button", { name: "EN" }).click();
   await Promise.all([
     page.waitForResponse((r) => r.url().includes("/api/user") && r.request().method() === "POST"),
+    page.waitForResponse((r) => r.url().includes("/api/today") && r.url().includes("lang=en")),
     page.getByRole("button", { name: /Save settings|保存设置/ }).click(),
   ]);
+  await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 10000 });
   await page.getByText("Rehat Murah today", { exact: false }).waitFor({ timeout: 15000 });
   const enText = await page.locator("main").innerText();
   check(!/今日省钱休息|体感/.test(enText) && /Nearest shade/.test(enText), "en Settings switch: UI switched cleanly to English");
@@ -81,11 +86,15 @@ try {
   // Switch back to BM (ms) for full rider flow
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "BM" }).click();
-  await page.getByRole("button", { name: /Save settings|Simpan tetapan/ }).click();
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/api/today") && r.url().includes("lang=ms")),
+    page.getByRole("button", { name: /Save settings|Simpan tetapan/ }).click(),
+  ]);
+  await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 10000 });
   await page.getByText("Rehat Murah hari ini", { exact: false }).waitFor({ timeout: 15000 });
 
   // 6. Pendapatan (/pendapatan): manual entry -> save -> curve updates
-  await page.getByRole("link", { name: "Pendapatan" }).click();
+  await page.getByRole("link", { name: "Pendapatan", exact: true }).click();
   await page.waitForURL(`${BASE}/pendapatan`, { timeout: 10000 });
   await page.getByRole("button", { name: "+ Tambah manual" }).click();
   const timeInputs = page.locator('input[aria-label="Masa"]');

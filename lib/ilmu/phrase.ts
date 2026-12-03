@@ -197,11 +197,21 @@ function guarded(text: string, f: PhraseFacts, lang: Lang): string {
   return f.level ? LEVEL_WORDS[f.level][lang] : alertTemplate({ ...f, level: null }, lang);
 }
 
+/** Ensures ILMU replied in the requested language rather than defaulting to Malay or mixing scripts. */
+export function matchesLang(text: string, lang: Lang): boolean {
+  if (lang === "zh") return /[\u4e00-\u9fff]{2,}/.test(text);
+  if (lang === "ta") return /[\u0b80-\u0bff]{2,}/.test(text);
+  if (lang === "en") {
+    return !/\b(haba|panas|rehat|lembap|minum|sikit|risiko|tahap|anda|suhu|kerana|jika|tiada|sekarang|sahaja|sejuk)\b/i.test(text);
+  }
+  return !/[\u4e00-\u9fff\u0b80-\u0bff]/.test(text) && !/\b(feels like|heat risk|drink water|strong sun|because your sales)\b/i.test(text);
+}
+
 const LANG_NAME: Record<Lang, string> = {
   ms: "Bahasa Melayu (casual rider tone)",
   en: "simple English",
-  zh: "Simplified Chinese (natural Malaysian rider tone)",
-  ta: "simple Tamil",
+  zh: "Simplified Chinese (简体中文)",
+  ta: "simple Tamil (தமிழ்)",
 };
 const RULES =
   "Input is JSON. Use ONLY numbers that appear in the input; never add, round differently or invent any number. " +
@@ -209,9 +219,9 @@ const RULES =
   'Never say the rider is safe, "selamat", "no risk" or "tiada risiko". No medical advice. Reply ONLY in the requested language with plain text.';
 const PROMPT = {
   alert: (lang: Lang) =>
-    `You write one heat alert line for a Malaysian delivery rider strictly in ${LANG_NAME[lang]}, at most ${ALERT_MAX_CHARS} characters. ${RULES}`,
+    `Write one heat alert line strictly in ${LANG_NAME[lang]} (no other language), at most ${ALERT_MAX_CHARS} characters. ${RULES}`,
   explain: (lang: Lang) =>
-    `You explain strictly in ${LANG_NAME[lang]}, in 2-3 short sentences, why this heat level and this rest time were chosen. ${RULES}`,
+    `Explain strictly in ${LANG_NAME[lang]} (no other language), in 2-3 short sentences, why this heat level and this rest time were chosen. ${RULES}`,
 } as const;
 
 async function phrase(kind: "alert" | "explain", f: PhraseFacts, lang: Lang, template: string): Promise<Phrased> {
@@ -236,9 +246,17 @@ async function phrase(kind: "alert" | "explain", f: PhraseFacts, lang: Lang, tem
   if (!res.ok) return fallback;
   const text = res.value.choices[0]?.message?.content?.trim() ?? "";
   const g = guard(text, f);
+  const langOk = matchesLang(text, lang);
   const tooLong = kind === "alert" && text.length > ALERT_MAX_CHARS;
-  if (!g.ok || tooLong) {
-    await logIlmu({ feature, model: M.mini, latency_ms: res.latency_ms, fallback: true, guard_reason: g.ok ? "too_long" : g.reason, lang });
+  if (!g.ok || !langOk || tooLong) {
+    await logIlmu({
+      feature,
+      model: M.mini,
+      latency_ms: res.latency_ms,
+      fallback: true,
+      guard_reason: !g.ok ? g.reason : !langOk ? `wrong_lang:${lang}` : "too_long",
+      lang,
+    });
     return fallback;
   }
   return { text, source: "ilmu" };
