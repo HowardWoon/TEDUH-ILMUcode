@@ -35,6 +35,7 @@ export default function HariIni() {
   const lang = prefs.lang;
   const [view, setView] = useState<View | null>(null);
   const [failed, setFailed] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [gpsWarn, setGpsWarn] = useState(false);
   const [sim, setSim] = useState(false);
   const [shiftStart, setShiftStart] = useState<string | null>(null);
@@ -51,20 +52,23 @@ export default function HariIni() {
 
   const load = useCallback(async (simulate: boolean, activeOverride?: string | null) => {
     setFailed(false);
-    setGpsWarn(false);
+    setSlow(false);
+    const slowTimer = setTimeout(() => setSlow(true), 15_000);
     let resolvedCoords: Coords = null;
+    let gpsWarnNext = false;
     if (prefs.useGps || !prefs.area) {
       const gps = await getLiveCoords();
       if (gps.ok) {
         resolvedCoords = { lat: gps.lat, lon: gps.lon };
       } else {
-        setGpsWarn(true);
+        gpsWarnNext = true;
         resolvedCoords = readAreaCoords(prefs.area);
       }
     } else {
       resolvedCoords = readAreaCoords(prefs.area);
     }
     coords.current = resolvedCoords;
+    setGpsWarn(gpsWarnNext);
     let activeFrom = activeOverride;
     if (activeFrom === undefined) {
       try { activeFrom = localStorage.getItem(SHIFT_KEY); } catch { activeFrom = null; }
@@ -87,6 +91,8 @@ export default function HariIni() {
       const c = readCache(raw);
       if (c) setView({ p: c.payload, ageMin: cachedAgeMin(c.payload.risk.dataAgeMin, c.savedAt, new Date()), offline: true });
       else { setView(null); setFailed(true); }
+    } finally {
+      clearTimeout(slowTimer);
     }
   }, [prefs]);
 
@@ -144,8 +150,9 @@ export default function HariIni() {
       </header>
       {!hasSaved && (
         <div className="mx-3 mb-2 space-y-1.5">
+          <p className="text-[12px] font-semibold text-ink2">{t("firstRunHint", undefined, lang)}</p>
           <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t("langLabel", undefined, lang)}>
-            {([["ms", "BM"], ["en", "EN"], ["zh", "中文"], ["ta", "தமிழ்"]] as const).map(([code, txt]) => (
+            {([["en", "EN"], ["ms", "BM"], ["zh", "中文"], ["ta", "தமிழ்"]] as const).map(([code, txt]) => (
               <button
                 key={code}
                 type="button"
@@ -200,6 +207,12 @@ export default function HariIni() {
           <div className="skeleton h-[120px]" />
           <div className="skeleton h-[72px]" />
           <div className="skeleton h-[110px]" />
+          {slow && (
+            <div className="rounded-[18px] bg-surface p-3">
+              <p className="text-[14px] font-semibold">{t("slowLoad", undefined, lang)}</p>
+              <button type="button" onClick={() => void load(sim)} className="mt-2 min-h-12 w-full rounded-[14px] bg-teduh font-bold text-white">{t("retry", undefined, lang)}</button>
+            </div>
+          )}
         </div>
       )}
       <SettingsSheet ref={settings} onSaved={() => { coords.current = undefined; void load(sim); }} />

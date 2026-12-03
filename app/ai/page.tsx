@@ -32,23 +32,32 @@ const MODEL_MAP = [
   { feature: "Earnings screenshot → rows", model: "ilmu-vision-v1.3", ilmu: "Reads order times & RM in JSON mode", code: "Validates HH:MM, RM 1–100, sen sum check, Gamma-Poisson posterior" },
   { feature: "Voice input (Mod Tunggu)", model: "ilmu-asr-v4.2", ilmu: "Transcribes noisy BM/EN/ZH audio", code: "Accepts webm/mp4 ≤ 1 MB, passes language hint" },
   { feature: "Voice tool-calling agent", model: "ilmu-v3.1", ilmu: "Chooses tools & drafts 1–2 sentences", code: "Owns every number, runs hallucination guard, forces 999 on symptoms" },
-  { feature: "Alert line & Kenapa?", model: "ilmu-mini-v3.3", ilmu: "Phrases rider-friendly BM/EN copy", code: "Computes NOAA Heat Index, OSHA band, Rehat Murah & checks guard" },
+  { feature: "Alert line & Kenapa?", model: "ilmu-mini-v3.3", ilmu: "Phrases rider-friendly BM/EN copy", code: "Computes NOAA Heat Index, NWS/OSHA category, Rehat Murah & checks guard" },
   { feature: "Spoken reply", model: "ilmu-tts-v2.1", ilmu: "Generates natural mp3 speech", code: "Pronunciation dict (TEDUH, RM), mute & text fallback" },
 ];
 
 export default function AiPage() {
   const [stats, setStats] = useState<StatsPayload | null>(null);
+  const [statsError, setStatsError] = useState(false);
   const [testText, setTestText] = useState("Sekarang 45°C, selamat untuk bekerja");
   const [guardRes, setGuardRes] = useState<GuardResponse | null>(null);
 
   useEffect(() => {
-    void fetch("/api/ai-stats", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: StatsPayload | null) => {
-        if (d) setStats(d);
-      })
-      .catch(() => null);
+    void fetchStats();
   }, []);
+
+  async function fetchStats() {
+    setStatsError(false);
+    try {
+      const r = await fetch("/api/ai-stats", { cache: "no-store" });
+      if (!r.ok) throw new Error(String(r.status));
+      const d = (await r.json()) as StatsPayload | null;
+      if (d) setStats(d);
+      else throw new Error("bad payload");
+    } catch {
+      setStatsError(true);
+    }
+  }
 
   async function runGuardTest() {
     const res = await fetch("/api/ai-stats", {
@@ -102,6 +111,13 @@ export default function AiPage() {
             <div className="rounded-[12px] bg-bg p-2.5">p50: <b>{stats.stats.p50Ms ?? "–"} ms</b></div>
             <div className="rounded-[12px] bg-bg p-2.5">p95: <b>{stats.stats.p95Ms ?? "–"} ms</b></div>
           </div>
+        ) : statsError ? (
+          <div className="rounded-[12px] bg-bg p-3 text-[13px]">
+            <p className="font-semibold">Statistik gagal dimuatkan. Data langsung memerlukan sambungan.</p>
+            <button type="button" onClick={() => void fetchStats()} className="mt-2 min-h-12 w-full rounded-[12px] bg-teduh font-bold text-white">
+              Cuba lagi
+            </button>
+          </div>
         ) : (
           <p className="text-[14px] text-ink2">Memuatkan...</p>
         )}
@@ -138,7 +154,7 @@ export default function AiPage() {
       <section className="space-y-1.5 rounded-[18px] bg-surface p-3.5 text-[14px]">
         <h2 className="text-[16px] font-bold">Skrip Penilaian & Prompt</h2>
         <ul className="list-disc space-y-1 pl-5 text-ink2">
-          <li><code>eval/guard_eval.ts</code> — 20 kes adversarial pengawal halusinasi</li>
+          <li><code>eval/guard_eval.ts</code> — 24 kes adversarial pengawal halusinasi</li>
           <li><code>eval/ocr_eval.ts</code> — ketepatan OCR tangkapan skrin (<code>eval/fixtures/ocr/</code>)</li>
           <li><code>eval/asr_eval.ts</code> — kadar ralat perkataan & intent ASR (<code>eval/fixtures/asr/</code>)</li>
           <li><code>prompts/vision-earnings.v1.md</code>, <code>agent.v1.md</code>, <code>alert.v1.md</code>, <code>explain.v1.md</code></li>

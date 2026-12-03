@@ -70,7 +70,7 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
   if (!REST_OPTIONS.includes(restMin as 15)) return { ok: false, error: "rest must be 15, 20 or 30" };
   const sim = p.get("simulate");
   if (sim !== null && sim !== "noon") return { ok: false, error: "simulate must be noon" };
-  const lang = p.get("lang") ?? "ms";
+  const lang = p.get("lang") ?? "en";
   if (lang !== "ms" && lang !== "en" && lang !== "zh" && lang !== "ta") {
     return { ok: false, error: "lang must be ms, en, zh or ta" };
   }
@@ -318,7 +318,7 @@ export async function buildToday(
     restStart: plan?.restStart ?? null,
     restEnd: plan?.restEnd ?? null,
     lossRM: plan?.expectedLossRM ?? null,
-    spotName: spot?.name ?? null,
+    spotName: spot && spot.tier === "verified" ? spot.name : null,
   };
   const alertLine = await getAlertLine(facts, q.lang, opts);
   // Keep initial /api/today fast; Kenapa? fetches /api/explain on demand when tapped.

@@ -64,6 +64,7 @@ export default function OnboardingPage() {
             <h1 className="font-[family-name:var(--font-display)] text-[26px]">{t("langLabel", undefined, lang)}</h1>
             <div className="grid grid-cols-1 gap-2.5">
               {([
+                ["en", "English"],
                 ["ms", "Bahasa Melayu"],
                 ["en", "English"],
                 ["zh", "中文"],

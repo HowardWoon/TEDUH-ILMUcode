@@ -8,7 +8,7 @@ vi.mock("@/lib/ilmu/client", () => ({
 }));
 
 import { guard } from "./guard";
-import { alertTemplate, explainTemplate, phraseAlert, phraseExplain, type PhraseFacts } from "./phrase";
+import { alertTemplate, explainTemplate, matchesLang, phraseAlert, phraseExplain, type PhraseFacts } from "./phrase";
 
 const high: PhraseFacts = {
   level: "high",
@@ -104,6 +104,25 @@ describe("phraseAlert / phraseExplain", () => {
     callIlmu.mockResolvedValue(reply("Haba rendah sikit, 41.2°C, rehat 14:15."));
     await expect(phraseAlert(high, "zh")).resolves.toEqual({ text: alertTemplate(high, "zh"), source: "template" });
     await expect(phraseAlert(high, "en")).resolves.toEqual({ text: alertTemplate(high, "en"), source: "template" });
+  });
+
+  it("falls back to the template when ILMU mixes English into a Malay reply", async () => {
+    // the exact mixed line a live judge observed: "About RM lebih kurang risiko..."
+    callIlmu.mockResolvedValue(reply("About RM lebih kurang risiko hilang tenaga, rehat 14:15."));
+    await expect(phraseAlert(high, "ms")).resolves.toEqual({ text: alertTemplate(high, "ms"), source: "template" });
+  });
+
+  it("matchesLang rejects cross-language function words both ways", () => {
+    expect(matchesLang("About RM lebih kurang risiko hilang tenaga.", "ms")).toBe(false);
+    expect(matchesLang("Rehat sekarang kerana panas.", "en")).toBe(false);
+    expect(matchesLang("Rehat sekarang kerana panas.", "ms")).toBe(true);
+    expect(matchesLang("Rest now because it is hot.", "en")).toBe(true);
+  });
+
+  it("does not name an OSM spot as the rest place in the alert", () => {
+    const f = { ...high, spotName: "[osm] Petronas SS2" };
+    expect(alertTemplate(f, "ms")).toBe("BAHAYA. Rehat 14:15 di tempat teduh. Rugi lebih kurang RM1.50 sahaja.");
+    expect(alertTemplate(f, "en")).toBe("HIGH RISK. Rest at 14:15 at a shady spot. You lose about RM1.50 only.");
   });
 
   it("never calls ILMU when the level cannot be confirmed", async () => {

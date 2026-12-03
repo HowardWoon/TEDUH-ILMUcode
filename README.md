@@ -5,7 +5,14 @@
 - **Live URL:** https://teduh-eight.vercel.app
 - **GitHub Repo:** https://github.com/HowardWoon/TEDUH
 - **Demo Video (≤ 2:00):** _Pending final recording_
-- **Built for:** Malaysian food-delivery rider (Real User profile & consent to be attached before final submission)
+- **Built for:** Malaysian food-delivery rider
+
+> **Evidence status (honest, updated 2026-12-03):** Real User profile, consent, screenshots and
+> field usage logs are **not yet collected** — they are pending, not done. OCR/ASR fixtures contain
+> labels only (no media yet), so those evals are unrun. Monte Carlo results are synthetic (SIMULATED).
+> Eligibility: substantial parts of the build were written with Claude Code and Google Antigravity
+> (see `docs/ilmucode-log.md` and `CREDITS.md`); written organiser confirmation of the ILMUcode
+> workflow is still pending and must be resolved before submission.
 
 ---
 
@@ -31,7 +38,7 @@ Malaysian delivery riders ride through high heat and humidity where air temperat
 ---
 
 ## How Risk Is Computed
-See [`docs/risk-model.md`](docs/risk-model.md) for the exact NOAA Heat Index equation, OSHA bands (`32.8` / `39.4` / `46.1 °C`), non-stacking escalation, Gamma-Poisson prior (`α₀=2, β₀=1`), `Rehat Murah` optimiser, and `Bateri Bahang` heuristic rates.
+See [`docs/risk-model.md`](docs/risk-model.md) for the exact NOAA Heat Index equation, NWS heat-index categories as quoted by OSHA (`26.7` / `39.4` / `52.1 °C` edges), non-stacking escalation, Gamma-Poisson prior (`α₀=2, β₀=1`), `Rehat Murah` optimiser, and `Bateri Bahang` heuristic rates.
 
 ---
 

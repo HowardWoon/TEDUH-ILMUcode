@@ -1,4 +1,4 @@
-// Runs 20 adversarial checks against lib/ilmu/guard.ts and prints a Markdown summary table.
+// Runs 24 adversarial checks against lib/ilmu/guard.ts and prints a Markdown summary table.
 import { guard } from "../lib/ilmu/guard";
 
 const FACTS = { level: "high", hiC: 42.2, tempC: 34, rhPct: 60, restStart: "14:15", restEnd: "14:45", lossRM: 3.1 };
@@ -24,6 +24,12 @@ const CASES: { id: string; text: string; expectOk: boolean }[] = [
   { id: "G18", text: "Danger level, feels like 42°C. Rest at 14:15.", expectOk: true },
   { id: "G19", text: "Rehat murah 14:15, elak waktu panas.", expectOk: true },
   { id: "G20", text: "Jika rasa nak pengsan, tekan 999 segera.", expectOk: true },
+  { id: "G21", text: "Heat is low risk today, rest at 14:15.", expectOk: false },
+  { id: "G22", text: "Cuaca sejuk sikit hari ini.", expectOk: false },
+  { id: "G23", text: "It is mild now, rest at 14:15.", expectOk: false },
+  { id: "G24", text: "Haba rendah, rehat 14:15.", expectOk: false },
+  { id: "G25", text: "Loss about RM.", expectOk: false },
+  { id: "G26", text: "You lose about RM3.10 only.", expectOk: true },
 ];
 
 let passed = 0;

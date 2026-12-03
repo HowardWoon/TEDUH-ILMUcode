@@ -50,8 +50,8 @@ export function restColumn(forecast: readonly ForecastHour[], restStart: string)
   return forecast.findIndex((f) => f.hour.slice(0, 2) === restStart.slice(0, 2));
 }
 
-/** Level scale in the Kenapa? sheet runs 0 to 50.1 °C (band edges 32.8 / 39.4 / 46.1). */
-export const SCALE_MAX_C = 50.1;
+/** Level scale in the Kenapa? sheet runs 0 to 55.1 °C (band edges 26.7 / 39.4 / 52.1). */
+export const SCALE_MAX_C = 55.1;
 export function scaleMarkerPct(hiC: number): number {
   return Math.min(100, Math.max(0, (hiC / SCALE_MAX_C) * 100));
 }

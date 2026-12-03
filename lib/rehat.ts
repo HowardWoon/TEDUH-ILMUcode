@@ -14,6 +14,8 @@ export type RestBlock = {
 export type RestPlan = RestBlock & { secondRest: RestBlock | null };
 
 export const SECOND_REST_BELOW_PCT = 25;
+/** A second rest immediately after the first is one long break, not a second break. */
+export const MIN_REST_GAP_MIN = 60;
 
 const isHigh = (l: Level) => l === "high" || l === "very_high";
 const hhmm = (min: number) =>
@@ -95,7 +97,9 @@ export function planRest(input: {
   const projected = projectExposure(exposurePct, ahead, slotMin, rest);
   const afterFirst = pick.start + k;
   const dropIdx = projected.findIndex((pct, j) => firstFuture + j >= afterFirst && pct < SECOND_REST_BELOW_PCT);
-  const second = dropIdx === -1 ? null : chooseBlock(slots, k, slotMin, afterFirst, firstFuture + dropIdx);
+  // the second block must start at least MIN_REST_GAP_MIN after the first ends, or it merges into one long break
+  const gapSlots = Math.ceil(MIN_REST_GAP_MIN / slotMin);
+  const second = dropIdx === -1 ? null : chooseBlock(slots, k, slotMin, afterFirst + gapSlots, firstFuture + dropIdx);
 
   return { ...first, secondRest: second ? toBlock(slots, k, slotMin, second) : null };
 }

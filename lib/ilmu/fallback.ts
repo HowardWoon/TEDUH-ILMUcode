@@ -93,15 +93,31 @@ export function keywordFallback(transcript: string, today: TodayPayload, lang: F
 
   if (/\b(teduh|spot|shade|mana|tempat|petronas|surau|7-eleven|shell)\b|哪里|阴凉|நிழல்/i.test(q)) {
     const s = today.spot;
-    if (s) {
+    if (s && s.tier === "verified") {
       return {
         text: en
-          ? `Nearest spot is ${s.name}, ${s.distanceM} m away. Current level is ${lvl}${hi ? `, feels like ${hi}` : ""}.`
+          ? `Nearest verified shade spot is ${s.name}, ${s.distanceM} m away. Current level is ${lvl}${hi ? `, feels like ${hi}` : ""}.`
           : zh
-            ? `最近的遮荫点是 ${s.name}，距离 ${s.distanceM} 米。当前等级：${lvl}${hi ? `，体感 ${hi}` : ""}。`
+            ? `最近的已核实遮荫点是 ${s.name}，距离 ${s.distanceM} 米。当前等级：${lvl}${hi ? `，体感 ${hi}` : ""}。`
             : ta
-              ? `அருகிலுள்ள நிழல் ${s.name} (${s.distanceM} மீ தொலைவில்). நிலை: ${lvl}${hi ? `, உணரும் வெப்பம் ${hi}` : ""}.`
-              : `Tempat teduh terdekat ialah ${s.name}, ${s.distanceM} m dari sini. Tahap sekarang ${lvl}${hi ? `, terasa ${hi}` : ""}.`,
+              ? `அருகிலுள்ள உறுதிப்படுத்தப்பட்ட நிழல் ${s.name} (${s.distanceM} மீ). நிலை: ${lvl}${hi ? `, உணரும் வெப்பம் ${hi}` : ""}.`
+              : `Tempat teduh terdekat yang disahkan ialah ${s.name}, ${s.distanceM} m dari sini. Tahap sekarang ${lvl}${hi ? `, terasa ${hi}` : ""}.`,
+        toolTrace: [{ tool: "find_spot", ms: 1 }],
+        guard: "pass",
+        openUnwell: false,
+        source: "template",
+      };
+    }
+    if (s) {
+      // OSM map candidate: name it as a nearby place to check, never as a confirmed shade spot.
+      return {
+        text: en
+          ? `${s.name} is about ${s.distanceM} m away on the map — TEDUH has not checked if it has shade. Look for a shaded or covered place. Level is ${lvl}.`
+          : zh
+            ? `地图上 ${s.name} 距离约 ${s.distanceM} 米——TEDUH 尚未核实那里是否有遮荫。请寻找有遮蔽的地方。当前等级：${lvl}。`
+            : ta
+              ? `வரைபடத்தில் ${s.name} சுமார் ${s.distanceM} மீ தொலைவில் — நிழல் உள்ளதா என TEDUH சரிபார்க்கவில்லை. மறைவிடம் தேடவும். நிலை ${lvl}.`
+              : `${s.name} lebih kurang ${s.distanceM} m dari sini di peta — TEDUH belum semak sama ada ada teduh. Cari tempat berbumbung. Tahap ${lvl}.`,
         toolTrace: [{ tool: "find_spot", ms: 1 }],
         guard: "pass",
         openUnwell: false,

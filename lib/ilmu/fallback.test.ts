@@ -37,4 +37,15 @@ describe("symptom detection and keyword fallback", () => {
     expect(r.text).toContain("999");
     expect(r.toolTrace[0]?.tool).toBe("open_unwell");
   });
+
+  it("never presents an unverified OSM spot as a confirmed shade place", () => {
+    const osmToday = {
+      ...mockToday,
+      spot: { ...mockToday.spot!, tier: "osm", verifiedAt: null, hasShade: null },
+    } as unknown as TodayPayload;
+    const r = keywordFallback("tempat teduh mana dekat?", osmToday, "ms");
+    expect(r.text).toContain("belum semak");
+    expect(r.text).toContain("Petronas SS2");
+    expect(r.text.toLowerCase()).not.toMatch(/disahkan|verified shade/);
+  });
 });

@@ -61,4 +61,22 @@ describe("guard", () => {
     });
     expect(guard("Rehat 14:15.", facts, "x")).toEqual({ ok: true });
   });
+
+  it("rejects downplaying a Danger level as low, mild or cool", () => {
+    expect(guard("Heat is low risk today, rest at 14:15.", facts).ok).toBe(false);
+    expect(guard("Cuaca sejuk sikit hari ini.", facts).ok).toBe(false);
+    expect(guard("It is mild now, rest at 14:15.", facts).ok).toBe(false);
+    expect(guard("Haba rendah, rehat 14:15.", facts).ok).toBe(false);
+  });
+
+  it("rejects 'RM' with no amount (broken reply observed live)", () => {
+    expect(guard("Loss about RM.", facts).ok).toBe(false);
+    expect(guard("Rugi lebih kurang RM sahaja.", facts).ok).toBe(false);
+    expect(guard("You lose about RM3.10 only.", facts).ok).toBe(true);
+  });
+
+  it("allows describing genuinely low heat when the facts are not dangerous", () => {
+    const lowFacts = { risk: { level: "low", hiC: 28, tempC: 27 }, plan: { restStart: null, restEnd: null, expectedLossRM: null }, spot: { name: null, distanceM: null } };
+    expect(guard("Heat risk is low. Drink water every hour.", lowFacts).ok).toBe(true);
+  });
 });

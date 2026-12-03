@@ -16,7 +16,7 @@ export type Prefs = {
 export const PREFS_KEY = "teduh.prefs";
 
 export const DEFAULT_PREFS: Prefs = {
-  lang: "ms",
+  lang: "en",
   area: null,
   useGps: false,
   shiftStart: "10:00",

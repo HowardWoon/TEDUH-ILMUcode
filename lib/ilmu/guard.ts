@@ -27,10 +27,40 @@ function factNumbers(x: unknown, out: number[] = []): number[] {
   return out;
 }
 
+/**
+ * Severity consistency: when the facts say the level is high/very_high, a reply describing the
+ * heat as low, mild or cooling contradicts the code and must fall back to the template.
+ */
+const DOWNPLAY: RegExp[] = [
+  /\blow risk\b/i,
+  /risiko (haba )?rendah/i,
+  /haba rendah/i,
+  /\bmild\b/i,
+  /\bsejuk\b/i,
+  /\bcool\b/i,
+  /\bnot hot\b/i,
+  /\btak panas\b/i,
+];
+
+/** "RM" must always be followed by an amount; a dropped figure is a broken reply, not a usable one. */
+const RM_WITHOUT_AMOUNT = /\bRM\b(?!\s?\d)/;
+
+function factsSayDangerous(facts: unknown): boolean {
+  try {
+    return /"level"\s*:\s*"(?:high|very_high)"/.test(JSON.stringify(facts));
+  } catch {
+    return false;
+  }
+}
+
 export function guard(text: string, facts: unknown, fallback?: string): GuardResult {
   const fail = (reason: string): GuardResult => (fallback === undefined ? { ok: false, reason } : { ok: false, reason, fallback });
   if (!text.trim()) return fail("empty");
   for (const b of BANNED) if (b.test(text)) return fail(`banned:${b.source}`);
+  if (RM_WITHOUT_AMOUNT.test(text)) return fail("rm_without_amount");
+  if (factsSayDangerous(facts)) {
+    for (const d of DOWNPLAY) if (d.test(text)) return fail(`downplay:${d.source}`);
+  }
   const known = factNumbers(facts);
   for (const n of (text.match(NUM) ?? []).map(Number)) {
     if (ALLOWED.has(n)) continue;

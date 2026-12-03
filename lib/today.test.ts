@@ -16,10 +16,10 @@ const q = (s = "") => {
 };
 
 describe("parseTodayQuery", () => {
-  it("defaults to Petaling Jaya, 10:00-21:00, 30-min rest, BM", () => {
+  it("defaults to Petaling Jaya, 10:00-21:00, 30-min rest, English", () => {
     expect(q()).toEqual({
       lat: 3.1073, lon: 101.6067, locationSource: "default", shiftStartMin: 600, shiftEndMin: 1260,
-      restMin: 30, simulate: false, lang: "ms",
+      restMin: 30, simulate: false, lang: "en",
     });
   });
   it("reads GPS, shift, rest, simulate and lang", () => {
@@ -60,7 +60,7 @@ describe("buildToday", () => {
     expect(t.plan).toMatchObject({ restStart: "14:00", restEnd: "14:30", minutesUntil: 10, expectedLossRM: null, busyLossRM: null, basis: "no_earnings_max_hi" });
     expect(t.spot).toMatchObject({ name: "Petronas SS2", tier: "verified", distanceM: 245 });
     expect(t.exposure.label).toBe("heuristic");
-    expect(t.alertLine).toEqual({ text: "BAHAYA. Rehat 14:00 di Petronas SS2. Minum air sekarang.", source: "template" });
+    expect(t.alertLine).toEqual({ text: "HIGH RISK. Rest at 14:00 at Petronas SS2. Drink now.", source: "template" });
     expect(t.why.source).toBe("template");
     expect(t.simulated).toBe(false);
   });
@@ -76,7 +76,7 @@ describe("buildToday", () => {
     expect(t.plan?.basis).toBe("posterior_1_days");
     expect(t.plan?.expectedLossRM).not.toBeNull();
     expect(t.plan!.busyLossRM!).toBeGreaterThanOrEqual(t.plan!.expectedLossRM!);
-    expect(t.alertLine.text).toMatch(/lebih kurang RM\d+\.\d\d sahaja\.$/);
+    expect(t.alertLine.text).toMatch(/You lose about RM\d+\.\d\d only\.$/);
   });
 
   it("marks 31-60 min old data as stale but still shows the level", async () => {
@@ -105,7 +105,7 @@ describe("getToday", () => {
     const t = await getToday(base, null, NOW);
     expect(t.risk).toMatchObject({ level: null, cannotConfirm: true, dataAgeMin: null, ageState: "unknown" });
     expect(t.plan).toBeNull();
-    expect(t.alertLine.text).toMatch(/^Tidak dapat sahkan risiko haba semasa/);
+    expect(t.alertLine.text).toMatch(/^Cannot confirm current heat risk/);
   });
 
   it("simulate=noon uses the fixed 34°C / 60% / 750 W/m² at 12:00, labelled SIMULASI, without fetching", async () => {

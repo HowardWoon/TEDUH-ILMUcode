@@ -124,7 +124,7 @@ update   → logs rest/water/voice events → earnings posterior updates nightly
 
 ### 7.2 Heat engine (`lib/risk.ts`, pure functions)
 1. **Heat Index:** NOAA Rothfusz regression in °F (simple formula when HI < 80°F; full regression with NWS low-RH (<13%) and high-RH (>85%) adjustments), converted to °C.
-2. **Band (OSHA HI guide, converted exactly):** `low` < 32.8°C · `caution` 32.8–39.4 · `high` 39.4–46.1 · `very_high` ≥ 46.1.
+2. **Band (NWS heat-index categories as quoted by OSHA):** `low` < 26.7°C · `caution` 26.7–39.4 · `high` 39.4–52.1 · `very_high` ≥ 52.1. Heat Index alone is not a full worksite heat assessment (OSHA); the app states this.
 3. **One escalation at most:** +1 level if (solar ≥ 600 W/m² **and** HI within 2.0°C below the next band) **or** the rider self-declares < 2 weeks on the job. If both apply, still +1, with reason `sun_and_new_worker`.
 4. **Data age:** stale > 30 min; > 60 min shows "cannot confirm current risk" instead of a level.
 

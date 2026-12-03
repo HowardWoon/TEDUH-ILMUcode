@@ -9,7 +9,7 @@ describe("parsePrefs", () => {
     expect(parsePrefs(raw(ok))).toEqual(ok);
   });
   it("defaults are 10:00-21:00, 30 min rest, Malay", () => {
-    expect(DEFAULT_PREFS).toMatchObject({ shiftStart: "10:00", shiftEnd: "21:00", restMin: 30, lang: "ms" });
+    expect(DEFAULT_PREFS).toMatchObject({ shiftStart: "10:00", shiftEnd: "21:00", restMin: 30, lang: "en" });
     expect(parsePrefs(raw(DEFAULT_PREFS))).toEqual(DEFAULT_PREFS);
   });
   it("returns null for missing, bad JSON or non-objects", () => {

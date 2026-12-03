@@ -92,7 +92,7 @@ export function RiskCard({ p, locationLabel, lang = "ms", onPickLocation }: { p:
 function WhySheet({ p, why, ref, lang }: { p: TodayPayload; why: TodayPayload["why"]; ref: React.Ref<HTMLDialogElement>; lang: UiLang }) {
   const k = p.risk;
   const level = k.cannotConfirm ? null : k.level;
-  const edges = [32.8, 39.4, 46.1].map((e) => (e / SCALE_MAX_C) * 100);
+  const edges = [26.7, 39.4, 52.1].map((e) => (e / SCALE_MAX_C) * 100);
   return (
     <dialog ref={ref} aria-label={t("why", undefined, lang)} className="mt-auto mb-0 w-full max-w-[480px] mx-auto rounded-t-[26px] bg-surface p-5 text-ink">
       <h2 className="text-[18px] font-bold">{level ? t("whyTitle", { level: t(LEVEL_KEY[level], undefined, lang) }, lang) : t("cannotConfirm", undefined, lang)}</h2>
@@ -210,6 +210,7 @@ export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload
                 {verified ? t("verified", undefined, lang) : t("osmTag", undefined, lang)}
               </span>
             </p>
+            {!verified && <p className="text-[12px] leading-tight text-ink2">{t("osmUnverifiedNote", undefined, lang)}</p>}
             <div className="flex flex-wrap gap-x-3">
               <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[13px] font-bold text-teduh underline">{t("openWaze", undefined, lang)}</a>
               <a href={s.gmaps} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[13px] font-bold text-teduh underline">{t("openMaps", undefined, lang)}</a>

@@ -27,15 +27,21 @@ describe("heatIndexC (NOAA Rothfusz, °C in/out)", () => {
   });
 });
 
-describe("bandFor (OSHA HI bands in °C)", () => {
+describe("bandFor (NWS HI categories quoted by OSHA, in °C)", () => {
   it.each([
-    [32.79, "low"],
+    [26.69, "low"],
+    [26.7, "caution"],
+    [32.79, "caution"],
     [32.8, "caution"],
     [39.39, "caution"],
     [39.4, "high"],
     [46.09, "high"],
-    [46.1, "very_high"],
+    [52.09, "high"],
+    [52.1, "very_high"],
   ] as const)("HI %s → %s", (hi, band) => expect(bandFor(hi)).toBe(band));
+  it("keeps the NWS Caution range (80–90°F ≈ 26.7–32.2°C) inside 'caution', not 'low'", () => {
+    for (const hi of [27, 29, 31, 32.2]) expect(bandFor(hi)).toBe("caution");
+  });
 });
 
 describe("escalate (one step at most)", () => {

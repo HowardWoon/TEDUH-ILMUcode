@@ -125,7 +125,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
         <div>
           <label className="block text-[13px] font-semibold text-ink2">{t("langLabel", undefined, lang)}</label>
           <div className="mt-1 grid grid-cols-4 gap-1.5">
-            {([["ms", "BM"], ["en", "EN"], ["zh", "中文"], ["ta", "தமிழ்"]] as const).map(([code, label]) => (
+            {([["en", "EN"], ["ms", "BM"], ["zh", "中文"], ["ta", "தமிழ்"]] as const).map(([code, label]) => (
               <button
                 key={code}
                 type="button"

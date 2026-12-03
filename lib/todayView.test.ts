@@ -65,11 +65,11 @@ describe("restColumn", () => {
 });
 
 describe("scaleMarkerPct", () => {
-  it("places a heat index on the 0 to 50.1 C scale and clamps the ends", () => {
-    expect(scaleMarkerPct(50.1)).toBe(100);
+  it("places a heat index on the 0 to 55.1 C scale and clamps the ends", () => {
+    expect(scaleMarkerPct(55.1)).toBe(100);
     expect(scaleMarkerPct(60)).toBe(100);
     expect(scaleMarkerPct(-3)).toBe(0);
-    expect(scaleMarkerPct(25.05)).toBeCloseTo(50);
+    expect(scaleMarkerPct(27.55)).toBeCloseTo(50);
   });
 });
 

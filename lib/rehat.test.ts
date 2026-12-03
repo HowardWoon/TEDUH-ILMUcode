@@ -90,4 +90,11 @@ describe("planRest", () => {
     // the battery would fall below 25% during 13:30–13:45, so rest must start by then
     expect(hm(p!.secondRest!.restStart)).toBeLessThanOrEqual(hm("13:30"));
   });
+
+  it("never starts the second rest immediately after the first ends", () => {
+    const s = slots("12:00", "16:00", () => ({ level: "very_high", hiC: 47 }));
+    const p = planRest({ slots: s, nowMin: hm("11:00"), restMin: 30, exposurePct: 60 });
+    expect(p?.secondRest).not.toBeNull();
+    expect(hm(p!.secondRest!.restStart)).toBeGreaterThanOrEqual(hm(p!.restEnd) + 60);
+  });
 });

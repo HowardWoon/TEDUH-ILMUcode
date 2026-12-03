@@ -1,9 +1,16 @@
 // Heat engine (pure). Spec: docs/01_TEDUH_Proposal.md §7.2, level names/colours: docs/02 §Design.
+// Band edges: NWS heat-index categories as quoted by OSHA (TWI Bulletin 12, Heat Initiative 2021):
+// Caution 80–90°F, Extreme Caution 91–103°F, Danger 103–124°F, Extreme Danger ≥126°F.
+// Heat Index alone is NOT a full worksite heat assessment (OSHA); TEDUH adds only bounded
+// sun/new-worker escalation and states these limits on /privasi and the Why sheet.
 
 export const LEVELS = ["low", "caution", "high", "very_high"] as const;
 export type Level = (typeof LEVELS)[number];
 
-/** Display labels. The lowest level is "Rendah / Low"; no level is ever called safe. */
+/**
+ * Display labels. Aligned to the NWS categories: the lowest band is "Rendah / Low" (below the
+ * NWS Caution threshold, 80°F ≈ 26.7°C); no level is ever called safe.
+ */
 export const LEVEL_LABEL: Record<Level, { ms: string; en: string; both: string; color: string }> = {
   low: { ms: "Rendah", en: "Low", both: "Rendah / Low", color: "#16A34A" },
   caution: { ms: "Berhati-hati", en: "Caution", both: "Berhati-hati / Caution", color: "#EAB308" },
@@ -11,8 +18,12 @@ export const LEVEL_LABEL: Record<Level, { ms: string; en: string; both: string; 
   very_high: { ms: "Bahaya Ekstrem", en: "Extreme Danger", both: "Bahaya Ekstrem / Extreme Danger", color: "#DC2626" },
 };
 
-/** Lower edge of each band in °C (OSHA HI guide 91 / 103 / 115 °F). */
-export const BAND_EDGE_C = { caution: 32.8, high: 39.4, very_high: 46.1 } as const;
+/**
+ * Lower edge of each band in °C, converted from the NWS °F thresholds OSHA quotes:
+ * Caution 80°F, Extreme Caution/Danger 103°F, Extreme Danger 126°F.
+ * "low" sits below Caution (HI < 80°F); OSHA itself starts protective guidance at 80°F.
+ */
+export const BAND_EDGE_C = { caution: 26.7, high: 39.4, very_high: 52.1 } as const;
 export const STRONG_SUN_WM2 = 600;
 export const NEAR_NEXT_BAND_C = 2.0;
 

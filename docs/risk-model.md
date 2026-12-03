@@ -7,13 +7,18 @@ All heat levels, Heat Index values, rest schedules, and Exposure Index numbers a
 - Apparent temperature is computed via the NWS Heat Index algorithm (`heatIndexF` → `heatIndexC`): simple Steadman formula below 80 °F mean, otherwise the NOAA Rothfusz regression with NWS low-RH (`< 13%`) and high-RH (`> 85%`) adjustments.
 - Data age rules (`lib/dataAge.ts`): `≤ 30 min` fresh, `31–60 min` stale (amber warning), `> 60 min` or unavailable → `"Tidak dapat sahkan risiko haba semasa"`.
 
-## 2. OSHA Heat Bands & Non-Stacking Escalation (`lib/risk.ts`)
-| Level | BM Label | EN Label | Heat Index (°C) | Colour |
+## 2. NWS Heat-Index Categories (as quoted by OSHA) & Non-Stacking Escalation (`lib/risk.ts`)
+TEDUH uses the four NWS heat-index categories that OSHA reproduces in its heat-hazard guidance
+(Caution 80–90°F, Extreme Caution 91–103°F, Danger 103–124°F, Extreme Danger > 124°F), merged into
+four display bands. OSHA notes the Heat Index alone is **not** a complete worksite heat assessment
+(no direct-sun, workload, clothing or acclimatization terms); TEDUH covers part of that gap only
+with the bounded escalation below and states this limitation in the app.
+| Level | BM Label | EN Label | Heat Index (°C) | NWS range |
 |---|---|---|---|---|
-| `low` | Rendah | Low | `< 32.8` | `#2E9E5B` |
-| `caution` | Berhati-hati | Caution | `32.8 – 39.3` | `#E9B10A` |
-| `high` | Bahaya | Danger | `39.4 – 46.0` | `#E2580B` |
-| `very_high` | Bahaya Ekstrem | Extreme Danger | `≥ 46.1` | `#C21F1F` |
+| `low` | Rendah | Low | `< 26.7` | below Caution (< 80°F) |
+| `caution` | Berhati-hati | Caution | `26.7 – 39.3` | Caution + Extreme Caution (80–103°F) |
+| `high` | Bahaya | Danger | `39.4 – 52.0` | Danger (103–124°F) |
+| `very_high` | Bahaya Ekstrem | Extreme Danger | `≥ 52.1` | Extreme Danger (> 124°F) |
 
 - **Escalation (`escalate`):** Raises the band by **at most +1 step** when:
   - Strong sun (`shortwave_radiation ≥ 600 W/m²`) and Heat Index is within `2.0°C` of the next band edge, and/or

@@ -25,6 +25,11 @@ export const ALERT_MAX_CHARS = 140;
 const rm = (x: number) => `RM${x.toFixed(2)}`;
 const r = (x: number) => String(Math.round(x));
 
+/** OSM map results have no shade/seat/water info; the alert may only name them as map candidates. */
+export function spotMention(spotName: string | null): string | null {
+  return spotName && !spotName.startsWith("[osm] ") ? spotName : null;
+}
+
 const LEVEL_WORDS: Record<Level, Record<Lang, string>> = {
   low: { ms: LEVEL_LABEL.low.ms, en: LEVEL_LABEL.low.en, zh: "低风险", ta: "குறைவு" },
   caution: { ms: LEVEL_LABEL.caution.ms, en: LEVEL_LABEL.caution.en, zh: "注意防暑", ta: "கவனம்" },
@@ -45,7 +50,7 @@ export function alertTemplate(f: PhraseFacts, lang: Lang): string {
         return "极度危险。如可行请暂停户外工作，立即到阴凉处。";
       case "high": {
         if (!f.restStart) return "危险。立即寻找阴凉处并喝水。";
-        const spot = f.spotName ?? "阴凉处";
+        const spot = spotMention(f.spotName) ?? "阴凉处";
         const head = `危险。${f.restStart} 在${spot}休息。`;
         if (f.lossRM === null) return `${head} 请立即喝水。`;
         return `${head} 约少赚 ${rm(f.lossRM)}。`;
@@ -64,7 +69,7 @@ export function alertTemplate(f: PhraseFacts, lang: Lang): string {
         return "அதி ஆபத்து. முடிந்தால் வெளி வேலையை நிறுத்தி நிழலுக்கு செல்லவும்.";
       case "high": {
         if (!f.restStart) return "ஆபத்து. நிழலுக்கு சென்று தண்ணீர் குடிக்கவும்.";
-        const spot = f.spotName ?? "நிழல் இடம்";
+        const spot = spotMention(f.spotName) ?? "நிழல் இடம்";
         const head = `ஆபத்து. ${f.restStart} மணிக்கு ${spot} இடத்தில் ஓய்வு.`;
         if (f.lossRM === null) return `${head} தண்ணீர் குடிக்கவும்.`;
         return `${head} சுமார் ${rm(f.lossRM)} இழப்பு.`;
@@ -89,7 +94,7 @@ export function alertTemplate(f: PhraseFacts, lang: Lang): string {
         : "VERY HIGH. Stop outdoor work if you can. Get to shade now.";
     case "high": {
       if (!f.restStart) return ms ? "BAHAYA. Cari teduh dan minum air sekarang." : "HIGH RISK. Get to shade and drink now.";
-      const spot = f.spotName ?? (ms ? "tempat teduh" : "a shady spot");
+      const spot = spotMention(f.spotName) ?? (ms ? "tempat teduh" : "a shady spot");
       const head = ms ? `BAHAYA. Rehat ${f.restStart} di ${spot}.` : `HIGH RISK. Rest at ${f.restStart} at ${spot}.`;
       if (f.lossRM === null) return `${head} ${ms ? "Minum air sekarang." : "Drink now."}`;
       return `${head} ${ms ? `Rugi lebih kurang ${rm(f.lossRM)} sahaja.` : `You lose about ${rm(f.lossRM)} only.`}`;
@@ -197,10 +202,16 @@ function guarded(text: string, f: PhraseFacts, lang: Lang): string {
   return f.level ? LEVEL_WORDS[f.level][lang] : alertTemplate({ ...f, level: null }, lang);
 }
 
-/** Ensures ILMU replied in the requested language rather than defaulting to Malay or mixing scripts. */
+/**
+ * Ensures ILMU replied in the requested language rather than defaulting to Malay or mixing scripts.
+ * Word lists cover common function words and the vocabulary of every template reply; a single
+ * hit from the wrong language (e.g. "About RM lebih kurang…") rejects the line.
+ */
+const MALAY_WORDS = /\b(haba|panas|rehat|lembap|minum|sikit|risiko|tahap|anda|suhu|kerana|jika|tiada|sekarang|sahaja|sejuk|lebih|kurang|rugi|masa|waktu|bila|mana|dari|sini|itu|ini|dengan|untuk|yang|akan|ada|tak|terasa|disahkan|berdekatan|terdekat|ialah|berbumbung|teduh|tempat|stesen|kedai)\b/i;
+const ENGLISH_WORDS = /\b(feels like|heat risk|drink water|strong sun|because your sales|high risk|caution|rest at|about|the|is|at|you|your|now|rest|risk|level|hot|only|lose|loss|drink|water|minutes|away|nearest|spot|shade|map|stop|danger|extreme|verified)\b/i;
 export function matchesLang(text: string, lang: Lang): boolean {
-  const hasMalay = /\b(haba|panas|rehat|lembap|minum|sikit|risiko|tahap|anda|suhu|kerana|jika|tiada|sekarang|sahaja|sejuk)\b/i.test(text);
-  const hasEnglish = /\b(feels like|heat risk|drink water|strong sun|because your sales|high risk|caution|rest at)\b/i.test(text);
+  const hasMalay = MALAY_WORDS.test(text);
+  const hasEnglish = ENGLISH_WORDS.test(text);
   if (lang === "zh") return (text.match(/[\u4e00-\u9fff]/g)?.length ?? 0) >= 4 && !hasMalay && !hasEnglish;
   if (lang === "ta") return (text.match(/[\u0b80-\u0bff]/g)?.length ?? 0) >= 4 && !hasMalay && !hasEnglish;
   if (lang === "en") return !hasMalay && !/[\u4e00-\u9fff\u0b80-\u0bff]/.test(text);
