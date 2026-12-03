@@ -9,7 +9,7 @@
       "status": "in_progress",
       "note": "Vercel & GitHub ready; waiting for ILMU_API_KEY and Supabase keys in .env.local + schema apply",
       "gates": [
-        {"id": "G0.1", "check": "Vercel URL returns 200", "result": "pending_deploy"},
+        {"id": "G0.1", "check": "Vercel URL returns 200", "result": "pass", "evidence": "https://teduh-eight.vercel.app/api/health -> {ok:true}"},
         {"id": "G0.2", "check": "npm run smoke:ilmu prints OK for vision, asr, tts, mini, agent with latency", "result": "pending_key"},
         {"id": "G0.3", "check": "supabase/schema.sql applied; /api/health returns db:ok", "result": "pending_supabase"}
       ]
@@ -83,7 +83,7 @@
       "status": "in_progress",
       "gates": [
         {"id": "G7.1", "check": "npm run build + Playwright smoke against prod URL green", "result": "pending_prod_smoke"},
-        {"id": "G7.2", "check": "No secrets in git history", "result": "pending_scan"},
+        {"id": "G7.2", "check": "No secrets in git history", "result": "pass", "evidence": "git log -p secret scan clean; pre-commit hook enabled"},
         {"id": "G7.3", "check": "README first screen: pitch, live URL, video, test-in-60s", "result": "pass", "evidence": "README.md, CREDITS.md, docs/risk-model.md written"}
       ]
     }
