@@ -1,0 +1,118 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import fixture from "./__fixtures__/open-meteo.json";
+import { normaliseSeed } from "./spots";
+import { buildToday, getToday, mytClock, parseTodayQuery, type TodayQuery } from "./today";
+import { _resetWeatherCache, parseOpenMeteo, type CachedWeather } from "./weather";
+
+afterEach(() => {
+  _resetWeatherCache();
+  vi.unstubAllGlobals();
+});
+
+const q = (s = "") => {
+  const r = parseTodayQuery(new URLSearchParams(s));
+  if (!r.ok) throw new Error(r.error);
+  return r.q;
+};
+
+describe("parseTodayQuery", () => {
+  it("defaults to Petaling Jaya, 10:00-21:00, 30-min rest, BM", () => {
+    expect(q()).toEqual({
+      lat: 3.1073, lon: 101.6067, locationSource: "default", shiftStartMin: 600, shiftEndMin: 1260,
+      restMin: 30, simulate: false, lang: "ms",
+    });
+  });
+  it("reads GPS, shift, rest, simulate and lang", () => {
+    expect(q("lat=3.2&lon=101.7&start=11:30&end=20:00&rest=20&simulate=noon&lang=en")).toMatchObject({
+      lat: 3.2, lon: 101.7, locationSource: "gps", shiftStartMin: 690, shiftEndMin: 1200, restMin: 20, simulate: true, lang: "en",
+    });
+  });
+  it("rejects half or invalid locations, bad shifts, rest lengths, simulate and lang values", () => {
+    for (const s of ["lat=3.1", "lat=abc&lon=101", "lat=95&lon=101", "lat=&lon=", "start=9:00", "start=12:00&end=11:00",
+      "rest=25", "simulate=1", "lang=zh"]) {
+      expect(parseTodayQuery(new URLSearchParams(s)).ok).toBe(false);
+    }
+  });
+});
+
+describe("mytClock", () => {
+  it("is UTC+8", () => {
+    expect(mytClock(new Date("2026-12-03T17:30:00Z"))).toEqual({ date: "2026-12-04", min: 90 });
+  });
+});
+
+const NOW = new Date("2026-12-03T05:50:00Z"); // 13:50 MYT, same day as the fixture
+const weatherAt = (fetchedAt: string): CachedWeather => ({ grid: "3.11_101.61", fetchedAt, weather: parseOpenMeteo(fixture) });
+const spots = normaliseSeed({ spots: [{ name: "Petronas SS2", lat: 3.1095, lon: 101.6067, type: "petrol", tier: "verified", verified_at: "2026-12-04" }] });
+const base: TodayQuery = { ...q("lat=3.1073&lon=101.6067"), shiftStartMin: 600, shiftEndMin: 1260 };
+
+describe("buildToday", () => {
+  it("gives a level, data age, hourly forecast and a rest plan without earnings", async () => {
+    const t = await buildToday(base, { now: NOW, weather: weatherAt("2026-12-03T05:47:00Z"), earnings: null, spots });
+    expect(t.risk).toMatchObject({ level: "high", tempC: 33.4, rhPct: 61, solarWm2: 702, dataAgeMin: 3, ageState: "fresh", stale: false, cannotConfirm: false });
+    expect(t.risk.hiC).toBeCloseTo(40.9, 1);
+    expect(t.forecast.map((f) => f.hour)).toEqual(["12:00", "13:00", "14:00", "15:00", "16:00"]);
+    expect(t.forecast[3]).toMatchObject({ hiC: t.forecast[2].hiC, rainPct: null }); // 15:00 carried from 14:00 (null temp in fixture)
+    expect(t.forecast.every((f) => f.expRmPerHour === null)).toBe(true);
+    expect(t.plan).toMatchObject({ restStart: "14:00", restEnd: "14:30", minutesUntil: 10, expectedLossRM: null, busyLossRM: null, basis: "no_earnings_max_hi" });
+    expect(t.spot).toMatchObject({ name: "Petronas SS2", tier: "verified", distanceM: 245 });
+    expect(t.exposure.label).toBe("heuristic");
+    expect(t.alertLine).toEqual({ text: "BAHAYA. Rehat 14:00 di Petronas SS2. Minum air sekarang.", source: "template" });
+    expect(t.why.source).toBe("template");
+    expect(t.simulated).toBe(false);
+  });
+
+  it("uses the rider's earnings: expected RM/hour, loss of the chosen rest and the busy-time comparison", async () => {
+    const earnings = [
+      { date: "2026-12-01", hour: 12, orders: 4, rm: 28 },
+      { date: "2026-12-01", hour: 13, orders: 1, rm: 7 },
+      { date: "2026-12-01", hour: 14, orders: 0, rm: 0 },
+    ];
+    const t = await buildToday(base, { now: NOW, weather: weatherAt("2026-12-03T05:47:00Z"), earnings, spots });
+    expect(t.forecast.every((f) => typeof f.expRmPerHour === "number")).toBe(true);
+    expect(t.plan?.basis).toBe("posterior_1_days");
+    expect(t.plan?.expectedLossRM).not.toBeNull();
+    expect(t.plan!.busyLossRM!).toBeGreaterThanOrEqual(t.plan!.expectedLossRM!);
+    expect(t.alertLine.text).toMatch(/lebih kurang RM\d+\.\d\d sahaja\.$/);
+  });
+
+  it("marks 31-60 min old data as stale but still shows the level", async () => {
+    const t = await buildToday(base, { now: NOW, weather: weatherAt("2026-12-03T05:10:00Z"), earnings: null, spots });
+    expect(t.risk).toMatchObject({ dataAgeMin: 40, ageState: "stale", stale: true, level: "high" });
+  });
+
+  it("shows 'cannot confirm current risk' instead of a level when data is over 60 min old", async () => {
+    const t = await buildToday(base, { now: NOW, weather: weatherAt("2026-12-03T04:40:00Z"), earnings: null, spots });
+    expect(t.risk).toMatchObject({ level: null, hiC: null, dataAgeMin: 70, ageState: "unknown", cannotConfirm: true });
+    expect(t.risk.message?.en).toBe("Cannot confirm current heat risk");
+    expect(t.forecast).toEqual([]);
+    expect(t.plan).toBeNull();
+    expect(t.alertLine.source).toBe("template");
+  });
+
+  it("labels the default area when location is denied", async () => {
+    const t = await buildToday(q(), { now: NOW, weather: null, earnings: null, spots: [] });
+    expect(t.location).toEqual({ lat: 3.1073, lon: 101.6067, source: "default", label: "Petaling Jaya (kawasan lalai / default area)" });
+  });
+});
+
+describe("getToday", () => {
+  it("G4: Open-Meteo unreachable and nothing cached gives the cannot-confirm state, not a throw", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("ENOTFOUND api.open-meteo.com"))));
+    const t = await getToday(base, null, NOW);
+    expect(t.risk).toMatchObject({ level: null, cannotConfirm: true, dataAgeMin: null, ageState: "unknown" });
+    expect(t.plan).toBeNull();
+    expect(t.alertLine.text).toMatch(/^Tidak dapat sahkan risiko haba semasa/);
+  });
+
+  it("simulate=noon uses the fixed 34°C / 60% / 750 W/m² at 12:00, labelled SIMULASI, without fetching", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    const t = await getToday({ ...base, simulate: true }, null, NOW);
+    expect(f).not.toHaveBeenCalled();
+    expect(t.simulated).toBe(true);
+    expect(t.simulatedLabel).toBe("SIMULASI / SIMULATED");
+    expect(t.risk).toMatchObject({ tempC: 34, rhPct: 60, solarWm2: 750, dataAgeMin: 0, ageState: "fresh", level: "high" });
+    expect(t.plan?.restStart).toBe("12:00");
+  });
+});
