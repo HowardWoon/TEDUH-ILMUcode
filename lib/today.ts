@@ -23,6 +23,7 @@ export type TodayQuery = {
   areaLabel?: string;
   shiftStartMin: number;
   shiftEndMin: number;
+  activeFromMin?: number;
   restMin: 15 | 20 | 30;
   newWorker?: boolean;
   simulate: boolean;
@@ -68,7 +69,11 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
   const sim = p.get("simulate");
   if (sim !== null && sim !== "noon") return { ok: false, error: "simulate must be noon" };
   const lang = p.get("lang") ?? "ms";
-  if (lang !== "ms" && lang !== "en") return { ok: false, error: "lang must be ms or en" };
+  if (lang !== "ms" && lang !== "en" && lang !== "zh" && lang !== "ta") {
+    return { ok: false, error: "lang must be ms, en, zh or ta" };
+  }
+  const activeFromS = p.get("activeFrom");
+  const activeFromMin = activeFromS ? toMin(activeFromS) : null;
   const areaLabel = p.get("area")?.trim().slice(0, 80) || null;
   if (latS === null && lonS === null && !gridS && areaLabel) {
     const found = findArea(areaLabel);
@@ -87,6 +92,7 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
       ...(areaLabel ? { areaLabel } : {}),
       shiftStartMin,
       shiftEndMin,
+      ...(activeFromMin !== null ? { activeFromMin } : {}),
       restMin: restMin as 15 | 20 | 30,
       ...(newWorker ? { newWorker: true } : {}),
       simulate: sim === "noon",
@@ -240,10 +246,11 @@ export async function buildToday(
     }
   }
 
-  // Exposure: drain from shift start to now with no rest logged (shift state is not tracked yet).
-  // shortcut: ignores rests the rider already took; revisit when shifts/events are written by the client.
+  // Exposure: drain from shift/active start to now with no rest logged.
+  const drainStart = q.activeFromMin ?? q.shiftStartMin;
   const pastIdx = slots.findIndex((s) => s.startMin >= nowMin);
-  const past = pastIdx === -1 ? slots : slots.slice(0, pastIdx);
+  const pastAll = pastIdx === -1 ? slots : slots.slice(0, pastIdx);
+  const past = pastAll.filter((s) => s.startMin >= drainStart);
   const exposurePct = past.length ? (projectExposure(100, past, SLOT_MIN, new Set()).at(-1) ?? 100) : 100;
 
   let plan: TodayPayload["plan"] = null;

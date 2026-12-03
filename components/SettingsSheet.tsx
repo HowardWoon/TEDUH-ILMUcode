@@ -145,11 +145,11 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label htmlFor="set-start" className="block text-[13px] font-semibold text-ink2">{t("shiftHoursLabel", undefined, lang)} (Mula)</label>
+            <label htmlFor="set-start" className="block text-[13px] font-semibold text-ink2">{t("shiftStartLabel", undefined, lang)}</label>
             <input id="set-start" type="time" value={draft.shiftStart} onChange={(e) => setDraft((d) => ({ ...d, shiftStart: e.target.value }))} className="mt-1 min-h-12 w-full rounded-[14px] border border-line bg-bg px-3 text-[15px]" />
           </div>
           <div>
-            <label htmlFor="set-end" className="block text-[13px] font-semibold text-ink2">{t("shiftHoursLabel", undefined, lang)} (Tamat)</label>
+            <label htmlFor="set-end" className="block text-[13px] font-semibold text-ink2">{t("shiftEndLabel", undefined, lang)}</label>
             <input id="set-end" type="time" value={draft.shiftEnd} onChange={(e) => setDraft((d) => ({ ...d, shiftEnd: e.target.value }))} className="mt-1 min-h-12 w-full rounded-[14px] border border-line bg-bg px-3 text-[15px]" />
           </div>
         </div>
@@ -187,7 +187,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
             </div>
           </div>
           <div>
-            <label htmlFor="set-speed" className="block text-[13px] font-semibold text-ink2">Kelajuan ({speed.toFixed(1)}x)</label>
+            <label htmlFor="set-speed" className="block text-[13px] font-semibold text-ink2">{t("voiceSpeedLabel", undefined, lang)} ({speed.toFixed(1)}x)</label>
             <input id="set-speed" type="range" min={0.8} max={1.2} step={0.1} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="mt-4 w-full accent-teduh" />
           </div>
         </div>

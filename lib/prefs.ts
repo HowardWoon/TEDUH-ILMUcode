@@ -75,7 +75,7 @@ export function savePrefs(p: Prefs): void {
   }
 }
 
-/** /api/today phrases text in ms or en only; zh and ta fall back to the default language until they are supported. */
-export function apiLang(lang: PrefLang): "ms" | "en" {
-  return lang === "en" ? "en" : "ms";
+/** All four UI languages are supported by /api/today phrasing. */
+export function apiLang(lang: PrefLang): PrefLang {
+  return lang;
 }

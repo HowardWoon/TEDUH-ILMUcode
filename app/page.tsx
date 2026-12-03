@@ -58,13 +58,17 @@ export default function HariIni() {
     } catch { /* ignore */ }
   }, []);
 
-  const load = useCallback(async (simulate: boolean) => {
+  const load = useCallback(async (simulate: boolean, activeOverride?: string | null) => {
     setFailed(false);
     if (coords.current === undefined) {
       coords.current = prefs.useGps || !prefs.area ? await getCoords() : null;
     }
+    let activeFrom = activeOverride;
+    if (activeFrom === undefined) {
+      try { activeFrom = localStorage.getItem(SHIFT_KEY); } catch { activeFrom = null; }
+    }
     try {
-      const url = todayUrl({ coords: coords.current, simulate, prefs });
+      const url = todayUrl({ coords: coords.current, simulate, prefs, activeFrom });
       const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
       if (!res.ok) throw new Error(String(res.status));
       const p = (await res.json()) as TodayPayload;
@@ -101,6 +105,7 @@ export default function HariIni() {
     if (shiftStart) {
       try { localStorage.removeItem(SHIFT_KEY); } catch { /* ignore */ }
       setShiftStart(null);
+      void load(sim, null);
       await fetch("/api/event", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
@@ -110,6 +115,7 @@ export default function HariIni() {
       const now = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
       try { localStorage.setItem(SHIFT_KEY, now); } catch { /* ignore */ }
       setShiftStart(now);
+      void load(sim, now);
       await fetch("/api/event", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },

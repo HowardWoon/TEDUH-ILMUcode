@@ -80,7 +80,7 @@ export async function POST(req: Request) {
   }
 
   const lang = langRaw === "en" || langRaw === "zh" || langRaw === "ta" ? langRaw : "ms";
-  qp.set("lang", lang === "en" ? "en" : "ms");
+  qp.set("lang", lang);
   const parsedQ = parseTodayQuery(qp);
   if (!parsedQ.ok) return Response.json({ error: parsedQ.error }, { status: 400 });
 

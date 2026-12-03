@@ -29,9 +29,11 @@ describe("parseTodayQuery", () => {
   });
   it("rejects half or invalid locations, bad shifts, rest lengths, simulate and lang values", () => {
     for (const s of ["lat=3.1", "lat=abc&lon=101", "lat=95&lon=101", "lat=&lon=", "start=9:00", "start=12:00&end=11:00",
-      "rest=25", "simulate=1", "lang=zh"]) {
+      "rest=25", "simulate=1", "lang=fr"]) {
       expect(parseTodayQuery(new URLSearchParams(s)).ok).toBe(false);
     }
+    expect(q("lang=zh").lang).toBe("zh");
+    expect(q("lang=ta").lang).toBe("ta");
   });
 });
 

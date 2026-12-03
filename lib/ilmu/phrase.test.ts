@@ -46,7 +46,7 @@ describe("alertTemplate", () => {
   });
   it("every template passes the guard and never calls a level safe", () => {
     for (const level of ["low", "caution", "high", "very_high", null] as const) {
-      for (const lang of ["ms", "en"] as const) {
+      for (const lang of ["ms", "en", "zh", "ta"] as const) {
         const f = { ...high, level };
         for (const t of [alertTemplate(f, lang), explainTemplate(f, lang)]) {
           expect(guard(t, f)).toEqual({ ok: true });

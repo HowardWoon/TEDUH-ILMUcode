@@ -42,9 +42,10 @@ describe("parsePrefs", () => {
 });
 
 describe("apiLang", () => {
-  it("keeps en, maps the others to ms", () => {
+  it("keeps ms, en, zh and ta", () => {
+    expect(apiLang("ms")).toBe("ms");
     expect(apiLang("en")).toBe("en");
-    expect(apiLang("zh")).toBe("ms");
-    expect(apiLang("ta")).toBe("ms");
+    expect(apiLang("zh")).toBe("zh");
+    expect(apiLang("ta")).toBe("ta");
   });
 });

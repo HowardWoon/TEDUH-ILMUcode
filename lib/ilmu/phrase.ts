@@ -4,7 +4,7 @@ import { callIlmu, logIlmu, M } from "@/lib/ilmu/client";
 import { guard } from "@/lib/ilmu/guard";
 import { LEVEL_LABEL, type EscalationReason, type Level } from "@/lib/risk";
 
-export type Lang = "ms" | "en";
+export type Lang = "ms" | "en" | "zh" | "ta";
 export type Phrased = { text: string; source: "ilmu" | "template" };
 
 /** Everything a phrase may mention. Numbers outside these values are rejected by the guard. */
@@ -25,7 +25,52 @@ export const ALERT_MAX_CHARS = 140;
 const rm = (x: number) => `RM${x.toFixed(2)}`;
 const r = (x: number) => String(Math.round(x));
 
+const LEVEL_WORDS: Record<Level, Record<Lang, string>> = {
+  low: { ms: LEVEL_LABEL.low.ms, en: LEVEL_LABEL.low.en, zh: "低", ta: "குறைவு" },
+  caution: { ms: LEVEL_LABEL.caution.ms, en: LEVEL_LABEL.caution.en, zh: "注意", ta: "கவனம்" },
+  high: { ms: LEVEL_LABEL.high.ms, en: LEVEL_LABEL.high.en, zh: "危险", ta: "ஆபத்து" },
+  very_high: { ms: LEVEL_LABEL.very_high.ms, en: LEVEL_LABEL.very_high.en, zh: "极度危险", ta: "அதி ஆபத்து" },
+};
+
 export function alertTemplate(f: PhraseFacts, lang: Lang): string {
+  if (lang === "zh") {
+    switch (f.level) {
+      case null:
+        return "无法确认当前热风险，天气数据缺失或过旧。";
+      case "low":
+        return "热风险低。请每小时喝水。";
+      case "caution":
+        return "温度升高。请常喝水，接单间隙在阴凉处休息。";
+      case "very_high":
+        return "极度危险。如可行请暂停户外工作，立即到阴凉处。";
+      case "high": {
+        if (!f.restStart) return "危险。立即寻找阴凉处并喝水。";
+        const spot = f.spotName ?? "阴凉处";
+        const head = `危险。${f.restStart} 在${spot}休息。`;
+        if (f.lossRM === null) return `${head} 请立即喝水。`;
+        return `${head} 约少赚 ${rm(f.lossRM)}。`;
+      }
+    }
+  }
+  if (lang === "ta") {
+    switch (f.level) {
+      case null:
+        return "தற்போதைய வெப்ப அபாயத்தை உறுதிப்படுத்த முடியவில்லை.";
+      case "low":
+        return "வெப்ப அபாயம் குறைவு. மணிக்கு ஒருமுறை தண்ணீர் குடிக்கவும்.";
+      case "caution":
+        return "வெயில் அதிகரிக்கிறது. அடிக்கடி தண்ணீர் குடித்து நிழலில் ஓய்வெடுக்கவும்.";
+      case "very_high":
+        return "அதி ஆபத்து. முடிந்தால் வெளி வேலையை நிறுத்தி நிழலுக்கு செல்லவும்.";
+      case "high": {
+        if (!f.restStart) return "ஆபத்து. நிழலுக்கு சென்று தண்ணீர் குடிக்கவும்.";
+        const spot = f.spotName ?? "நிழல் இடம்";
+        const head = `ஆபத்து. ${f.restStart} மணிக்கு ${spot} இடத்தில் ஓய்வு.`;
+        if (f.lossRM === null) return `${head} தண்ணீர் குடிக்கவும்.`;
+        return `${head} சுமார் ${rm(f.lossRM)} இழப்பு.`;
+      }
+    }
+  }
   const ms = lang === "ms";
   switch (f.level) {
     case null:
@@ -53,15 +98,64 @@ export function alertTemplate(f: PhraseFacts, lang: Lang): string {
 }
 
 const ESCALATION: Record<EscalationReason, Record<Lang, string>> = {
-  strong_sun: { ms: "Matahari terik menaikkan tahap satu langkah.", en: "Strong sun raises the level one step." },
-  new_worker: { ms: "Anda baru bekerja, jadi tahap dinaikkan satu langkah.", en: "You are new on the job, so the level is one step higher." },
+  strong_sun: {
+    ms: "Matahari terik menaikkan tahap satu langkah.",
+    en: "Strong sun raises the level one step.",
+    zh: "因强阳光，等级上调一级。",
+    ta: "கடும் வெயில் காரணமாக நிலை ஒரு படி உயர்த்தப்பட்டது.",
+  },
+  new_worker: {
+    ms: "Anda baru bekerja, jadi tahap dinaikkan satu langkah.",
+    en: "You are new on the job, so the level is one step higher.",
+    zh: "因您入行未满两周，等级上调一级。",
+    ta: "புதியவர் என்பதால் நிலை ஒரு படி உயர்த்தப்பட்டது.",
+  },
   sun_and_new_worker: {
     ms: "Matahari terik dan anda baru bekerja, jadi tahap dinaikkan satu langkah.",
     en: "Strong sun and being new on the job raise the level one step.",
+    zh: "因强阳光及您刚入行，等级上调一级。",
+    ta: "கடும் வெயில் மற்றும் புதிய அனுபவம் காரணமாக நிலை உயர்த்தப்பட்டது.",
   },
 };
 
 export function explainTemplate(f: PhraseFacts, lang: Lang): string {
+  if (lang === "zh") {
+    if (f.level === null) return "天气数据缺失或过旧，TEDUH 无法确认当前热风险等级。请在阴凉处休息并多喝水。";
+    const label = LEVEL_WORDS[f.level].zh;
+    const parts: string[] = [];
+    if (f.tempC !== null && f.rhPct !== null && f.hiC !== null) {
+      parts.push(`气温 ${r(f.tempC)}°C、湿度 ${r(f.rhPct)}%，体感温度 ${r(f.hiC)}°C，属于${label}等级。`);
+    } else parts.push(`当前等级：${label}。`);
+    if (f.escalationReason) parts.push(ESCALATION[f.escalationReason].zh);
+    if (f.restStart && f.restEnd) {
+      const slot = `${f.restStart}–${f.restEnd}`;
+      parts.push(
+        f.lossRM !== null
+          ? `选择 ${slot} 休息，因为这是炎热时段里您收入最低的时段，约少赚 ${rm(f.lossRM)}。`
+          : `因尚无收入记录，系统在最热的 ${slot} 为您安排休息。`,
+      );
+    }
+    return parts.join(" ");
+  }
+  if (lang === "ta") {
+    if (f.level === null) return "வானிலை தகவல் இல்லை அல்லது பழையது. நிழலில் ஓய்வெடுத்து தண்ணீர் குடிக்கவும்.";
+    const label = LEVEL_WORDS[f.level].ta;
+    const parts: string[] = [];
+    if (f.tempC !== null && f.rhPct !== null && f.hiC !== null) {
+      parts.push(`வெப்பம் ${r(f.tempC)}°C, ஈரப்பதம் ${r(f.rhPct)}%, உணரும் வெப்பம் ${r(f.hiC)}°C (${label}).`);
+    } else parts.push(`நிலை: ${label}.`);
+    if (f.escalationReason) parts.push(ESCALATION[f.escalationReason].ta);
+    if (f.restStart && f.restEnd) {
+      const slot = `${f.restStart}–${f.restEnd}`;
+      parts.push(
+        f.lossRM !== null
+          ? `அதிக வெப்பத்தில் குறைந்த வருமான நேரமாக ${slot} தேர்வு செய்யப்பட்டது (சுமார் ${rm(f.lossRM)} இழப்பு).`
+          : `வருமான தகவல் இல்லாததால் மிக வெப்பமான ${slot} நேரம் ஓய்வாக தேர்வு செய்யப்பட்டது.`,
+      );
+    }
+    return parts.join(" ");
+  }
+
   const ms = lang === "ms";
   if (f.level === null) {
     return ms
@@ -100,35 +194,44 @@ export function explainTemplate(f: PhraseFacts, lang: Lang): string {
 /** Last resort if a template ever failed the guard: the level label alone has no numbers. */
 function guarded(text: string, f: PhraseFacts, lang: Lang): string {
   if (guard(text, f).ok) return text;
-  return f.level ? LEVEL_LABEL[f.level][lang] : lang === "ms" ? "Tidak dapat sahkan risiko." : "Cannot confirm risk.";
+  return f.level ? LEVEL_WORDS[f.level][lang] : alertTemplate({ ...f, level: null }, lang);
 }
 
-const LANG_NAME: Record<Lang, string> = { ms: "Bahasa Melayu (casual rider tone)", en: "simple English" };
+const LANG_NAME: Record<Lang, string> = {
+  ms: "Bahasa Melayu (casual rider tone)",
+  en: "simple English",
+  zh: "Simplified Chinese (natural Malaysian rider tone)",
+  ta: "simple Tamil",
+};
 const RULES =
   "Input is JSON. Use ONLY numbers that appear in the input; never add, round differently or invent any number. " +
-  'Write money as "lebih kurang RMx.xx" in Malay or "about RMx.xx" in English. ' +
-  'Never say the rider is safe, "selamat", "no risk" or "tiada risiko". No medical advice. Reply with the text only.';
+  'Qualify RM amounts with "lebih kurang" (Malay), "about" (English), "约" (Chinese) or "சுமார்" (Tamil). ' +
+  'Never say the rider is safe, "selamat", "no risk" or "tiada risiko". No medical advice. Reply ONLY in the requested language with plain text.';
 const PROMPT = {
   alert: (lang: Lang) =>
-    `You write one heat alert line for a Malaysian delivery rider in ${LANG_NAME[lang]}, at most ${ALERT_MAX_CHARS} characters. ${RULES}`,
+    `You write one heat alert line for a Malaysian delivery rider strictly in ${LANG_NAME[lang]}, at most ${ALERT_MAX_CHARS} characters. ${RULES}`,
   explain: (lang: Lang) =>
-    `You explain in ${LANG_NAME[lang]}, in 2-3 short sentences, why this heat level and this rest time were chosen. ${RULES}`,
+    `You explain strictly in ${LANG_NAME[lang]}, in 2-3 short sentences, why this heat level and this rest time were chosen. ${RULES}`,
 } as const;
 
 async function phrase(kind: "alert" | "explain", f: PhraseFacts, lang: Lang, template: string): Promise<Phrased> {
   const fallback: Phrased = { text: guarded(template, f, lang), source: "template" };
   if (f.level === null) return fallback; // nothing for ILMU to phrase when the risk cannot be confirmed
   const feature = `phrase_${kind}`;
-  const res = await callIlmu(feature, M.mini, (c) =>
-    c.chat.completions.create({
-      model: M.mini,
-      temperature: 0.3,
-      max_tokens: kind === "alert" ? 80 : 160,
-      messages: [
-        { role: "system", content: PROMPT[kind](lang) },
-        { role: "user", content: JSON.stringify(f) },
-      ],
-    }),
+  const res = await callIlmu(
+    feature,
+    M.mini,
+    (c) =>
+      c.chat.completions.create({
+        model: M.mini,
+        temperature: 0.3,
+        max_tokens: kind === "alert" ? 80 : 180,
+        messages: [
+          { role: "system", content: PROMPT[kind](lang) },
+          { role: "user", content: JSON.stringify(f) },
+        ],
+      }),
+    { lang },
   );
   if (!res.ok) return fallback;
   const text = res.value.choices[0]?.message?.content?.trim() ?? "";

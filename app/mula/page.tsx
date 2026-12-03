@@ -90,7 +90,7 @@ export default function OnboardingPage() {
               {t("useGpsLabel", undefined, lang)}
             </button>
             {gpsStatus && <p className="text-[13px] font-semibold text-teduh">{gpsStatus}</p>}
-            <p className="text-[13px] font-semibold text-ink2">Atau pilih kawasan:</p>
+            <p className="text-[13px] font-semibold text-ink2">{t("orPickArea", undefined, lang)}</p>
             <div className="grid grid-cols-2 gap-2">
               {AREAS.map((a) => (
                 <button
@@ -124,11 +124,11 @@ export default function OnboardingPage() {
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label htmlFor="onb-start" className="block text-[13px] font-semibold text-ink2">Mula syif</label>
+                <label htmlFor="onb-start" className="block text-[13px] font-semibold text-ink2">{t("shiftStartLabel", undefined, lang)}</label>
                 <input id="onb-start" type="time" value={draft.shiftStart} onChange={(e) => setDraft((d) => ({ ...d, shiftStart: e.target.value }))} className="mt-1 min-h-12 w-full rounded-[14px] border border-line bg-bg px-3" />
               </div>
               <div>
-                <label htmlFor="onb-end" className="block text-[13px] font-semibold text-ink2">Tamat syif</label>
+                <label htmlFor="onb-end" className="block text-[13px] font-semibold text-ink2">{t("shiftEndLabel", undefined, lang)}</label>
                 <input id="onb-end" type="time" value={draft.shiftEnd} onChange={(e) => setDraft((d) => ({ ...d, shiftEnd: e.target.value }))} className="mt-1 min-h-12 w-full rounded-[14px] border border-line bg-bg px-3" />
               </div>
             </div>
@@ -163,7 +163,7 @@ export default function OnboardingPage() {
               }}
               className="min-h-14 w-full rounded-[16px] bg-teduh text-[16px] font-bold text-white"
             >
-              {draft.notify ? "Notifikasi dibenarkan" : "Benarkan notifikasi"}
+              {draft.notify ? t("notifyAllowed", undefined, lang) : t("notifyAllowBtn", undefined, lang)}
             </button>
             <div className="rounded-[14px] bg-bg p-3 text-[13px] text-ink2">
               <p className="font-bold text-ink">Tip bateri telefon & Skrin Utama:</p>
