@@ -28,15 +28,18 @@ export function HoldToTalk({
   onError: (msg: string) => void;
 }) {
   const [recording, setRecording] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const recRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const startedAtRef = useRef<number>(0);
 
   useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (tickRef.current) clearInterval(tickRef.current);
       streamRef.current?.getTracks().forEach((tr) => tr.stop());
     };
   }, []);
@@ -49,12 +52,15 @@ export function HoldToTalk({
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
       streamRef.current = stream;
       const mimeType = pickMime();
       const rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       chunksRef.current = [];
       startedAtRef.current = Date.now();
+      setElapsedSec(0);
       rec.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
@@ -62,6 +68,8 @@ export function HoldToTalk({
         stream.getTracks().forEach((tr) => tr.stop());
         streamRef.current = null;
         if (timerRef.current) clearTimeout(timerRef.current);
+        if (tickRef.current) clearInterval(tickRef.current);
+        setElapsedSec(0);
         const heldMs = Date.now() - startedAtRef.current;
         if (heldMs < MIN_RECORD_MS) {
           onError(t("holdLonger", undefined, lang));
@@ -74,6 +82,9 @@ export function HoldToTalk({
       recRef.current = rec;
       rec.start();
       setRecording(true);
+      tickRef.current = setInterval(() => {
+        setElapsedSec(Math.min(15, Math.floor((Date.now() - startedAtRef.current) / 1000)));
+      }, 250);
       timerRef.current = setTimeout(() => stop(), MAX_RECORD_MS);
     } catch {
       onError(t("micDenied", undefined, lang));
@@ -83,6 +94,7 @@ export function HoldToTalk({
   function stop() {
     if (!recording) return;
     setRecording(false);
+    if (tickRef.current) clearInterval(tickRef.current);
     if (recRef.current && recRef.current.state !== "inactive") {
       recRef.current.stop();
     }
@@ -112,7 +124,7 @@ export function HoldToTalk({
         {recording ? t("releaseToSend", undefined, lang) : t("holdToTalk", undefined, lang)}
       </span>
       <span className="text-[13px] text-white/85">
-        {recording ? t("listening", undefined, lang) : "≤ 15 s · BM / EN / 中文"}
+        {recording ? `${t("listening", undefined, lang)} ${elapsedSec}s` : "≤ 15 s · BM / EN / 中文"}
       </span>
     </button>
   );

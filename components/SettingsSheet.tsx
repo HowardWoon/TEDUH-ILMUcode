@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
 import { forwardRef, useEffect, useState } from "react";
-import { AREAS } from "@/lib/areas";
+import { AREAS, findArea } from "@/lib/areas";
 import { authHeaders, newToken, TOKEN_KEY } from "@/lib/deviceToken";
 import { t, type UiLang } from "@/lib/i18n";
+import { getLiveCoords, writeAreaCoords, writeCachedCoords } from "@/lib/locationClient";
 import { DEFAULT_PREFS, type Experience, type PrefLang, type Prefs } from "@/lib/prefs";
 import { usePrefs } from "@/lib/usePrefs";
+import { AreaSearch } from "./AreaSearch";
 
 export const VOICE_SPEED_KEY = "teduh.voiceSpeed";
 
@@ -46,11 +48,13 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
   const { prefs, updatePrefs } = usePrefs();
   const [draft, setDraft] = useState<Prefs>(prefs);
   const [speed, setSpeed] = useState<number>(1.0);
+  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState(false);
 
   useEffect(() => {
     setDraft(prefs);
+    setGpsStatus(null);
     try {
       const s = Number(localStorage.getItem(VOICE_SPEED_KEY) ?? "1");
       if (s >= 0.8 && s <= 1.2) setSpeed(s);
@@ -60,11 +64,26 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
   const lang: UiLang = draft.lang;
   const badShift = draft.shiftEnd <= draft.shiftStart;
 
+  async function detectGps() {
+    setGpsStatus(t("locatingGps", undefined, lang));
+    const res = await getLiveCoords({ force: true });
+    if (res.ok) {
+      writeAreaCoords(null);
+      setDraft((d) => ({ ...d, useGps: true, area: null }));
+      setGpsStatus(t("gpsOk", undefined, lang));
+    } else {
+      setDraft((d) => ({ ...d, useGps: false }));
+      setGpsStatus(t("gpsDenied", undefined, lang));
+    }
+  }
+
   async function handleSave() {
     if (badShift) {
       setStatus(t("shiftOrderError", undefined, lang));
       return;
     }
+    if (!draft.useGps) writeCachedCoords(null);
+    else writeAreaCoords(null);
     updatePrefs(draft);
     try { localStorage.setItem(VOICE_SPEED_KEY, String(speed)); } catch { /* ignore */ }
     await fetch("/api/user", {
@@ -79,6 +98,8 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
 
   async function handleDelete() {
     await fetch("/api/user", { method: "DELETE", headers: authHeaders() }).catch(() => null);
+    writeCachedCoords(null);
+    writeAreaCoords(null);
     try {
       localStorage.removeItem("teduh.prefs");
       localStorage.removeItem("teduh.today");
@@ -94,7 +115,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
   }
 
   return (
-    <dialog ref={ref} aria-label={t("settings", undefined, lang)} onClose={() => { setDraft(prefs); setConfirmDel(false); }} className="mt-auto mb-0 mx-auto max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[26px] bg-surface p-5 text-ink">
+    <dialog ref={ref} aria-label={t("settings", undefined, lang)} onClose={() => { setDraft(prefs); setGpsStatus(null); setConfirmDel(false); }} className="mt-auto mb-0 mx-auto max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[26px] bg-surface p-5 text-ink">
       <div className="flex items-center justify-between">
         <h2 className="text-[20px] font-bold">{t("settings", undefined, lang)}</h2>
         <form method="dialog"><button className="min-h-12 rounded-[14px] px-3 text-[15px] font-semibold text-ink2">{t("close", undefined, lang)}</button></form>
@@ -117,18 +138,45 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
           </div>
         </div>
 
-        <div>
+        <div className="space-y-2">
           <label htmlFor="set-area" className="block text-[13px] font-semibold text-ink2">{t("areaLabel", undefined, lang)}</label>
+          <button type="button" onClick={() => void detectGps()} className="min-h-12 w-full rounded-[14px] border border-teduh bg-teduh-soft px-3 text-[14px] font-bold text-teduh">
+            {t("detectGpsBtn", undefined, lang)}
+          </button>
+          {gpsStatus && <p className="text-[12px] font-semibold text-teduh">{gpsStatus}</p>}
+          <AreaSearch
+            lang={lang}
+            onSelect={(m) => {
+              writeAreaCoords(m);
+              writeCachedCoords(null);
+              setDraft((d) => ({ ...d, area: m.name, useGps: false }));
+              setGpsStatus(null);
+            }}
+          />
           <select
             id="set-area"
             value={draft.area ?? "Petaling Jaya"}
-            onChange={(e) => setDraft((d) => ({ ...d, area: e.target.value, useGps: false }))}
-            className="mt-1 min-h-12 w-full rounded-[14px] border border-line bg-bg px-3 text-[15px]"
+            onChange={(e) => {
+              writeAreaCoords(null);
+              writeCachedCoords(null);
+              setDraft((d) => ({ ...d, area: e.target.value, useGps: false }));
+              setGpsStatus(null);
+            }}
+            className="min-h-12 w-full rounded-[14px] border border-line bg-bg px-3 text-[15px]"
           >
+            {draft.area && !findArea(draft.area) && <option value={draft.area}>{draft.area}</option>}
             {AREAS.map((a) => <option key={a.id} value={a.name}>{a.name}</option>)}
           </select>
-          <label className="mt-2 flex min-h-12 items-center gap-2 text-[14px]">
-            <input type="checkbox" checked={draft.useGps} onChange={(e) => setDraft((d) => ({ ...d, useGps: e.target.checked }))} className="h-5 w-5 accent-teduh" />
+          <label className="flex min-h-12 items-center gap-2 text-[14px]">
+            <input
+              type="checkbox"
+              checked={draft.useGps}
+              onChange={(e) => {
+                if (e.target.checked) void detectGps();
+                else setDraft((d) => ({ ...d, useGps: false }));
+              }}
+              className="h-5 w-5 accent-teduh"
+            />
             {t("useGpsLabel", undefined, lang)}
           </label>
         </div>

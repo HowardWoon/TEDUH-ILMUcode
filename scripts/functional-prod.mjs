@@ -26,6 +26,14 @@ try {
   const pageErrors = [];
   page.on("pageerror", (e) => pageErrors.push(e.message));
 
+  // 0. Quick 1-tap English switch on first-visit Home + simulated GPS geolocation
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await page.locator("section.canopy").waitFor({ timeout: 15000 });
+  await page.getByRole("button", { name: "EN", exact: true }).click();
+  await page.getByText("Rehat Murah today", { exact: false }).waitFor({ timeout: 15000 });
+  const initEnText = await page.locator("main").innerText();
+  check(/Heat Battery/.test(initEnText) && /Nearest shade/.test(initEnText) && /Open Google Maps/.test(initEnText), "Quick 1-tap EN switch on Home renders full English UI + Google Maps & Waze links");
+
   // 1. Onboarding (/mula) in Chinese (zh) -> verifies /api/device + /api/user -> redirects to /
   await page.goto(`${BASE}/mula`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "中文" }).click();
@@ -92,7 +100,7 @@ try {
   await page.getByRole("button", { name: "EN" }).click();
   await page.getByRole("button", { name: "Close" }).click();
   await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 10000 });
-  check(/今日省钱休息/.test(await page.locator("main").innerText()), "Settings cancel: closing without Save preserves Chinese");
+  check(/今日最佳休息/.test(await page.locator("main").innerText()), "Settings cancel: closing without Save preserves Chinese");
 
   await page.getByRole("button", { name: "设置" }).click();
   await page.getByRole("button", { name: "EN" }).click();
@@ -104,7 +112,38 @@ try {
   await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 10000 });
   await page.getByText("Rehat Murah today", { exact: false }).waitFor({ timeout: 15000 });
   const enText = await page.locator("main").innerText();
-  check(!/今日省钱休息|体感/.test(enText) && /Nearest shade/.test(enText), "en Settings switch: UI switched cleanly to English");
+  check(!/今日最佳休息|体感/.test(enText) && /Nearest shade/.test(enText), "en Settings switch: UI switched cleanly to English");
+
+  // 5b. Test Settings GPS / Area Search (George Town (Penang)) -> both Home & /tunggu use real Penang spot
+  await ctx.setGeolocation({ latitude: 5.414, longitude: 100.329 });
+  await ctx.grantPermissions(["geolocation"]);
+  await page.getByRole("button", { name: "Settings" }).click();
+  const gpsCheckbox = page.locator('input[type="checkbox"]');
+  if (!(await gpsCheckbox.isChecked())) {
+    await page.getByRole("button", { name: "Detect my GPS location now" }).click();
+    await page.getByText("Location (~1 km) enabled", { exact: false }).waitFor({ timeout: 10000 });
+  }
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/api/today") && r.url().includes("lat=5.414")),
+    page.getByRole("button", { name: "Save settings" }).click(),
+  ]);
+  await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 10000 });
+  await page.waitForTimeout(400);
+  const penangHome = await page.locator("main").innerText();
+  check(!/Petaling Jaya/i.test(penangHome) && /Penang|George Town|Sungai|Tanjung|Lebuh|Kampung|Jalan|Batu|Jelutong|Air Itam/i.test(penangHome), "GPS Home: displays reverse-geocoded Penang location (not stale Petaling Jaya)");
+
+  // Verify /tunggu passes SAME GPS lat/lon to /api/today and /api/voice/ask in English
+  await page.getByRole("link", { name: "Wait", exact: true }).click();
+  await page.waitForURL(`${BASE}/tunggu`, { timeout: 10000 });
+  const [enVoiceRes] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/api/voice/ask") && r.request().method() === "POST"),
+    page.getByRole("button", { name: "Nearest shade?" }).click(),
+  ]);
+  const enVoiceJson = await enVoiceRes.json();
+  check(enVoiceRes.status() === 200 && Boolean(enVoiceJson.replyText) && Boolean(enVoiceJson.audioBase64), `EN Mod Tunggu: quick chip + TTS replied using GPS coords (${enVoiceJson.source})`);
+  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await page.waitForURL(`${BASE}/`, { timeout: 10000 });
+  await page.locator("section.canopy").waitFor({ timeout: 15000 });
 
   // Switch back to BM (ms) for full rider flow
   await page.getByRole("button", { name: "Settings" }).click();

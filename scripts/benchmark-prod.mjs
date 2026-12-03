@@ -74,6 +74,26 @@ check((await fetch(`${BASE}/api/today?rest=45`)).status === 400, "edge: invalid 
 const simData = await (await fetch(`${BASE}/api/today?simulate=noon`)).json();
 check(simData.simulated === true && Math.abs(simData.risk.hiC - 42.2) <= 0.5 && simData.risk.level === "high", `edge: simulate=noon HI=${simData.risk.hiC} level=${simData.risk.level}`);
 
+// Live GPS reverse-geocoding & OSM Overpass shade spots across Malaysia
+{
+  const penang = await (await fetch(`${BASE}/api/today?lat=5.414&lon=100.329&lang=en`)).json();
+  check(
+    penang.location?.source === "gps" &&
+      Boolean(penang.location?.label) &&
+      !/Petaling Jaya/i.test(penang.location?.label ?? "") &&
+      Boolean(penang.spot?.name) &&
+      (penang.spot?.distanceM ?? 99999) <= 2500,
+    `loc: Penang GPS -> label="${penang.location?.label}" spot="${penang.spot?.name}" (${penang.spot?.distanceM}m)`,
+  );
+  const um = await (await fetch(`${BASE}/api/today?lat=3.120&lon=101.653&lang=en`)).json();
+  check(
+    um.location?.source === "gps" && Boolean(um.location?.label) && Boolean(um.spot?.name),
+    `loc: UM GPS -> label="${um.location?.label}" spot="${um.spot?.name}" (${um.spot?.distanceM}m)`,
+  );
+  const searchRes = await (await fetch(`${BASE}/api/location/search?q=Universiti%20Malaya`)).json();
+  check(Array.isArray(searchRes.results) && searchRes.results.length > 0, `loc: /api/location/search returned ${searchRes.results?.length ?? 0} match(es)`);
+}
+
 // Scan boundaries
 check((await fetch(`${BASE}/api/earnings/scan`, { method: "POST", body: new FormData() })).status === 400, "edge: scan missing image -> 400");
 {

@@ -12,7 +12,7 @@ export const LEVEL_COLOR: Record<Level, string> = { low: "#2E9E5B", caution: "#E
 const SUN_KEY = { strong: "sunStrong", moderate: "sunModerate", weak: "sunWeak" } as const;
 const r = (n: number | null) => (n === null ? null : Math.round(n));
 
-export function RiskCard({ p, locationLabel, lang = "ms" }: { p: TodayPayload; locationLabel: string; lang?: UiLang }) {
+export function RiskCard({ p, locationLabel, lang = "ms", onPickLocation }: { p: TodayPayload; locationLabel: string; lang?: UiLang; onPickLocation?: () => void }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const k = p.risk;
   const level = k.cannotConfirm ? null : k.level;
@@ -61,9 +61,16 @@ export function RiskCard({ p, locationLabel, lang = "ms" }: { p: TodayPayload; l
         </div>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[30px] leading-none"><ThermIcon size={30} />{t(LEVEL_KEY[level], undefined, lang)}</p>
-            <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[13px] font-semibold"><PinIcon size={16} /><span className="truncate">{locationLabel}</span></p>
+            {onPickLocation ? (
+              <button type="button" onClick={onPickLocation} className="flex min-h-12 min-w-0 max-w-[55%] items-center gap-1 whitespace-nowrap rounded-[12px] px-2 text-[13px] font-semibold underline decoration-white/60 underline-offset-2">
+                <PinIcon size={16} />
+                <span className="truncate">{locationLabel}</span>
+              </button>
+            ) : (
+              <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[13px] font-semibold"><PinIcon size={16} /><span className="truncate">{locationLabel}</span></p>
+            )}
           </div>
           <p className="mt-1 flex items-baseline gap-2"><span className="font-[family-name:var(--font-display)] text-[58px] leading-none">{r(k.hiC)}°C</span><span className="text-[16px] font-semibold">{t("feelsLike", undefined, lang)}</span></p>
           <ul className="mt-1.5 flex flex-wrap gap-1 text-[12px] font-semibold">
@@ -170,20 +177,25 @@ export function Stats({ p, lang = "ms", sim = false }: { p: TodayPayload; lang?:
   );
 }
 
-export function Tiles({ p, lang = "ms" }: { p: TodayPayload; lang?: UiLang }) {
+export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload; lang?: UiLang; shiftActive?: boolean }) {
   const pct = Math.max(0, Math.min(100, Math.round(p.exposure.pct)));
   const s = p.spot;
   const level = p.risk.cannotConfirm ? null : p.risk.level;
   const draining = level === "high" || level === "very_high";
   const verified = s !== null && s.tier === "verified";
   const dist = s === null ? "" : s.distanceM < 1000 ? t("distanceM", { n: Math.round(s.distanceM) }, lang) : t("distanceKm", { n: (s.distanceM / 1000).toFixed(1) }, lang);
+  const batteryHint = !shiftActive && !p.simulated
+    ? t("batteryStartHint", undefined, lang)
+    : draining && level
+      ? t("batteryDrain", { level: t(LEVEL_KEY[level], undefined, lang) }, lang)
+      : t("batteryRecharge", undefined, lang);
   return (
     <div className="mx-3 mt-2 grid grid-cols-2 gap-2">
       <div className="rounded-[18px] bg-surface p-2.5">
         <h3 className="text-[13px] font-semibold text-ink2">{t("battery", undefined, lang)}</h3>
         <b className="font-[family-name:var(--font-display)] text-[22px]">{pct}%</b>
         <div className="mt-1 h-2.5 rounded-full bg-line"><div className="h-full rounded-full bg-teduh" style={{ width: `${pct}%` }} /></div>
-        <p className="mt-1 text-[12px] leading-tight text-ink2">{draining && level ? t("batteryDrain", { level: t(LEVEL_KEY[level], undefined, lang) }, lang) : t("batteryRecharge", undefined, lang)}</p>
+        <p className="mt-1 text-[12px] leading-tight text-ink2">{batteryHint}</p>
       </div>
       <div className="rounded-[18px] bg-surface p-2.5">
         <h3 className="text-[13px] font-semibold text-ink2">{t("nearestSpot", undefined, lang)}</h3>
@@ -192,8 +204,16 @@ export function Tiles({ p, lang = "ms" }: { p: TodayPayload; lang?: UiLang }) {
         ) : (
           <>
             <p className="truncate text-[15px] font-bold">{s.name}</p>
-            <p className="text-[12px] text-ink2">{dist}{verified && <span className="ml-1.5 rounded-full bg-teduh-soft px-2 font-semibold text-teduh">{t("verified", undefined, lang)}</span>}</p>
-            <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[14px] font-bold text-teduh underline">{t("openWaze", undefined, lang)}</a>
+            <p className="flex flex-wrap items-center gap-1 text-[12px] text-ink2">
+              <span>{dist}</span>
+              <span className={`rounded-full px-1.5 font-semibold ${verified ? "bg-teduh-soft text-teduh" : "bg-bg text-ink2"}`}>
+                {verified ? t("verified", undefined, lang) : t("osmTag", undefined, lang)}
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-x-3">
+              <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[13px] font-bold text-teduh underline">{t("openWaze", undefined, lang)}</a>
+              <a href={s.gmaps} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[13px] font-bold text-teduh underline">{t("openMaps", undefined, lang)}</a>
+            </div>
           </>
         )}
       </div>

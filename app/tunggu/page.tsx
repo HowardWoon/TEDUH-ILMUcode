@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders } from "@/lib/deviceToken";
 import { t } from "@/lib/i18n";
+import { getLiveCoords, readAreaCoords, type LatLon } from "@/lib/locationClient";
 import type { TodayPayload } from "@/lib/today";
 import { todayUrl } from "@/lib/todayView";
 import { usePrefs } from "@/lib/usePrefs";
@@ -13,7 +14,7 @@ import { UnwellOverlay } from "@/components/UnwellOverlay";
 const MUTE_KEY = "teduh.mute";
 
 export default function TungguPage() {
-  const { prefs } = usePrefs();
+  const { prefs, ready } = usePrefs();
   const lang = prefs.lang;
   const [today, setToday] = useState<TodayPayload | null>(null);
   const [mute, setMute] = useState(false);
@@ -23,6 +24,7 @@ export default function TungguPage() {
   const [replyText, setReplyText] = useState<string | null>(null);
   const [lastAudio, setLastAudio] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const coordsRef = useRef<LatLon | null>(null);
   const audioUnlocked = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const unwellRef = useRef<HTMLDialogElement>(null);
@@ -35,6 +37,14 @@ export default function TungguPage() {
   }, []);
 
   const fetchToday = useCallback(async () => {
+    let resolvedCoords: LatLon | null = null;
+    if (prefs.useGps || !prefs.area) {
+      const gps = await getLiveCoords();
+      resolvedCoords = gps.ok ? { lat: gps.lat, lon: gps.lon } : readAreaCoords(prefs.area);
+    } else {
+      resolvedCoords = readAreaCoords(prefs.area);
+    }
+    coordsRef.current = resolvedCoords;
     let activeFrom: string | null = null;
     let restedAt: string | null = null;
     try {
@@ -42,7 +52,7 @@ export default function TungguPage() {
       restedAt = localStorage.getItem("teduh.restAt");
     } catch { /* ignore */ }
     try {
-      const res = await fetch(todayUrl({ coords: null, simulate: false, prefs, activeFrom, restedAt }), { cache: "no-store", headers: authHeaders() });
+      const res = await fetch(todayUrl({ coords: resolvedCoords, simulate: false, prefs, activeFrom, restedAt }), { cache: "no-store", headers: authHeaders() });
       if (!res.ok) return;
       const p = (await res.json()) as TodayPayload;
       setToday(p);
@@ -57,10 +67,11 @@ export default function TungguPage() {
   }, [prefs]);
 
   useEffect(() => {
+    if (!ready) return;
     void fetchToday();
     const id = setInterval(() => void fetchToday(), 5 * 60_000);
     return () => clearInterval(id);
-  }, [fetchToday]);
+  }, [fetchToday, ready]);
 
   function unlockAudio() {
     if (audioUnlocked.current || typeof window === "undefined") return;
@@ -117,7 +128,12 @@ export default function TungguPage() {
       fd.append("start", prefs.shiftStart);
       fd.append("end", prefs.shiftEnd);
       fd.append("rest", String(prefs.restMin));
-      if (prefs.area) fd.append("area", prefs.area);
+      if (coordsRef.current) {
+        fd.append("lat", coordsRef.current.lat.toFixed(3));
+        fd.append("lon", coordsRef.current.lon.toFixed(3));
+      } else if (prefs.area) {
+        fd.append("area", prefs.area);
+      }
       if (prefs.experience === "new") fd.append("exp", "new");
 
       const res = await fetch("/api/voice/ask", { method: "POST", headers: authHeaders(), body: fd });

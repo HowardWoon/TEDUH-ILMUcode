@@ -8,12 +8,14 @@ const EVENT = "teduh:prefs";
 export function usePrefs() {
   const [prefs, setPrefsState] = useState<Prefs>(DEFAULT_PREFS);
   const [hasSaved, setHasSaved] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const refresh = () => {
       const p = loadPrefs();
       setHasSaved(p !== null);
       if (p) setPrefsState(p);
+      setReady(true);
     };
     refresh();
     window.addEventListener(EVENT, refresh);
@@ -27,5 +29,5 @@ export function usePrefs() {
     window.dispatchEvent(new CustomEvent(EVENT));
   };
 
-  return { prefs, hasSaved, updatePrefs };
+  return { prefs, hasSaved, ready, updatePrefs };
 }

@@ -167,14 +167,17 @@ export function keywordFallback(transcript: string, today: TodayPayload, lang: F
     };
   }
 
+  const loc = today.location?.label;
+  const spotHint = today.spot ? `${today.spot.name} (${today.spot.distanceM} m)` : null;
+
   return {
     text: en
-      ? `Current heat level is ${lvl}${hi ? `, feels like ${hi}` : ""}. Drink water regularly.`
+      ? `${loc ? `In ${loc}, heat` : "Current heat"} level is ${lvl}${hi ? ` (feels like ${hi})` : ""}.${spotHint ? ` Nearest shade: ${spotHint}.` : " Drink water regularly."}`
       : zh
-        ? `当前热风险为${lvl}${hi ? `，体感 ${hi}` : ""}。请常喝水。`
+        ? `${loc ? `${loc}当前热风险` : "当前热风险"}为${lvl}${hi ? `（体感 ${hi}）` : ""}。${spotHint ? `最近遮荫处：${spotHint}。` : "请常喝水。"}`
         : ta
-          ? `தற்போதைய நிலை ${lvl}${hi ? `, வெப்பம் ${hi}` : ""}. தண்ணீர் குடிக்கவும்.`
-          : `Tahap sekarang ${lvl}${hi ? `, terasa ${hi}` : ""}. Minum air kerap.`,
+          ? `${loc ? `${loc}-இல் ` : ""}தற்போதைய நிலை ${lvl}${hi ? ` (உணரும் வெப்பம் ${hi})` : ""}.${spotHint ? ` அருகிலுள்ள நிழல்: ${spotHint}.` : " தண்ணீர் குடிக்கவும்."}`
+          : `${loc ? `Di ${loc}, tahap` : "Tahap"} sekarang ${lvl}${hi ? ` (terasa ${hi})` : ""}.${spotHint ? ` Teduh terdekat: ${spotHint}.` : " Minum air kerap."}`,
     toolTrace: [{ tool: "get_risk", ms: 1 }],
     guard: "pass",
     openUnwell: false,

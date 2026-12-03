@@ -1,5 +1,6 @@
 // Agent tool definitions and executors. Code owns every number returned to the agent.
 import { LEVEL_LABEL } from "@/lib/risk";
+import { findNearbyOsmSpots } from "@/lib/osm";
 import { loadSpots, nearestSpot, type SpotType } from "@/lib/spots";
 import type { TodayPayload } from "@/lib/today";
 
@@ -72,6 +73,7 @@ export async function runAgentTool(
       const r = ctx.today.risk;
       return {
         out: {
+          location: ctx.today.location.label ?? null,
           level: r.level,
           label: r.level ? LEVEL_LABEL[r.level][ctx.lang === "en" ? "en" : "ms"] : null,
           hiC: r.hiC,
@@ -92,9 +94,13 @@ export async function runAgentTool(
     }
     case "find_spot": {
       const want = typeof args.type === "string" && args.type !== "any" ? (args.type as SpotType) : null;
-      const spots = want ? loadSpots().filter((s) => s.type === want) : loadSpots();
       const loc = ctx.today.location;
-      const spot = want && loc ? nearestSpot(loc.lat, loc.lon, spots) : ctx.today.spot;
+      let spot = ctx.today.spot;
+      if (want && loc) {
+        const extra = await findNearbyOsmSpots(loc.lat, loc.lon);
+        const all = [...loadSpots(), ...extra].filter((s) => s.type === want);
+        spot = nearestSpot(loc.lat, loc.lon, all) ?? ctx.today.spot;
+      }
       return {
         out: spot ? { name: spot.name, distanceM: spot.distanceM, tier: spot.tier } : { spot: null },
       };

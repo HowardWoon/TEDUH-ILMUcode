@@ -14,7 +14,7 @@ export function formatRM(rm: number | null): string | null {
 export function todayUrl(o: {
   coords: { lat: number; lon: number } | null;
   simulate: boolean;
-  prefs?: (Pick<Prefs, "shiftStart" | "shiftEnd" | "restMin" | "lang"> & Partial<Pick<Prefs, "experience" | "area">>) | null;
+  prefs?: (Pick<Prefs, "shiftStart" | "shiftEnd" | "restMin" | "lang"> & Partial<Pick<Prefs, "experience" | "area" | "useGps">>) | null;
   activeFrom?: string | null;
   restedAt?: string | null;
 }): string {
@@ -29,7 +29,7 @@ export function todayUrl(o: {
     p.set("rest", String(o.prefs.restMin));
     p.set("lang", apiLang(o.prefs.lang));
     if (o.prefs.experience === "new") p.set("exp", "new");
-    if (!o.coords && o.prefs.area) p.set("area", o.prefs.area);
+    if ((!o.coords || !o.prefs.useGps) && o.prefs.area) p.set("area", o.prefs.area);
   }
   if (o.activeFrom) p.set("activeFrom", o.activeFrom);
   if (o.restedAt) p.set("restedAt", o.restedAt);

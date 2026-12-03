@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders } from "@/lib/deviceToken";
 import { t, type UiLang } from "@/lib/i18n";
+import { getLiveCoords, readAreaCoords } from "@/lib/locationClient";
 import type { TodayPayload } from "@/lib/today";
 import { CACHE_KEY, cachedAgeMin, readCache, todayUrl, writeCache } from "@/lib/todayView";
 import { usePrefs } from "@/lib/usePrefs";
@@ -14,17 +15,6 @@ type Coords = { lat: number; lon: number } | null;
 type View = { p: TodayPayload; ageMin: number | null; offline: boolean };
 
 const SHIFT_KEY = "teduh.shift";
-
-function getCoords(): Promise<Coords> {
-  return new Promise((res) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) return res(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => res({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-      () => res(null),
-      { timeout: 5000, maximumAge: 300000 },
-    );
-  });
-}
 
 function DataAgeChip({ ageMin, stale, lang }: { ageMin: number | null; stale: boolean; lang: UiLang }) {
   const warn = stale || ageMin === null;
@@ -41,10 +31,11 @@ function DataAgeChip({ ageMin, stale, lang }: { ageMin: number | null; stale: bo
 }
 
 export default function HariIni() {
-  const { prefs, hasSaved } = usePrefs();
+  const { prefs, hasSaved, ready, updatePrefs } = usePrefs();
   const lang = prefs.lang;
   const [view, setView] = useState<View | null>(null);
   const [failed, setFailed] = useState(false);
+  const [gpsWarn, setGpsWarn] = useState(false);
   const [sim, setSim] = useState(false);
   const [shiftStart, setShiftStart] = useState<string | null>(null);
   const coords = useRef<Coords | undefined>(undefined);
@@ -60,9 +51,20 @@ export default function HariIni() {
 
   const load = useCallback(async (simulate: boolean, activeOverride?: string | null) => {
     setFailed(false);
-    if (coords.current === undefined) {
-      coords.current = prefs.useGps || !prefs.area ? await getCoords() : null;
+    setGpsWarn(false);
+    let resolvedCoords: Coords = null;
+    if (prefs.useGps || !prefs.area) {
+      const gps = await getLiveCoords();
+      if (gps.ok) {
+        resolvedCoords = { lat: gps.lat, lon: gps.lon };
+      } else {
+        setGpsWarn(true);
+        resolvedCoords = readAreaCoords(prefs.area);
+      }
+    } else {
+      resolvedCoords = readAreaCoords(prefs.area);
     }
+    coords.current = resolvedCoords;
     let activeFrom = activeOverride;
     if (activeFrom === undefined) {
       try { activeFrom = localStorage.getItem(SHIFT_KEY); } catch { activeFrom = null; }
@@ -70,7 +72,7 @@ export default function HariIni() {
     let restedAt: string | null = null;
     try { restedAt = localStorage.getItem("teduh.restAt"); } catch { restedAt = null; }
     try {
-      const url = todayUrl({ coords: coords.current, simulate, prefs, activeFrom, restedAt });
+      const url = todayUrl({ coords: resolvedCoords, simulate, prefs, activeFrom, restedAt });
       const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
       if (!res.ok) throw new Error(String(res.status));
       const p = (await res.json()) as TodayPayload;
@@ -89,6 +91,7 @@ export default function HariIni() {
   }, [prefs]);
 
   useEffect(() => {
+    if (!ready) return;
     void load(sim);
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void load(sim);
@@ -101,7 +104,7 @@ export default function HariIni() {
       clearInterval(timer);
       window.removeEventListener("focus", onFocus);
     };
-  }, [load, sim]);
+  }, [load, ready, sim]);
 
   async function toggleShift() {
     if (shiftStart) {
@@ -127,7 +130,9 @@ export default function HariIni() {
   }
 
   const p = view?.p;
-  const label = p ? (p.location.label ?? prefs.area ?? (p.location.source === "default" ? t("defaultArea", undefined, lang) : t("yourLocation", undefined, lang))) : "";
+  const label = p
+    ? (p.location.label ?? (p.location.source === "gps" ? t("yourLocation", undefined, lang) : prefs.area ?? t("defaultArea", undefined, lang)))
+    : "";
   const stale = p ? p.risk.stale || (view?.offline ?? false) : false;
 
   return (
@@ -138,19 +143,42 @@ export default function HariIni() {
         <button type="button" aria-label={t("settings", undefined, lang)} onClick={() => settings.current?.showModal()} className="grid h-12 w-12 place-items-center rounded-[14px] text-ink2"><GearIcon /></button>
       </header>
       {!hasSaved && (
-        <Link href="/mula" className="mx-3 mb-2 flex min-h-12 items-center justify-between rounded-[14px] bg-teduh-soft px-3 py-1.5 text-[13px] font-semibold text-teduh">
-          <span>{t("startSetup", undefined, lang)}</span>
-          <span aria-hidden="true">→</span>
-        </Link>
+        <div className="mx-3 mb-2 space-y-1.5">
+          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t("langLabel", undefined, lang)}>
+            {([["ms", "BM"], ["en", "EN"], ["zh", "中文"], ["ta", "தமிழ்"]] as const).map(([code, txt]) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => updatePrefs({ ...prefs, lang: code })}
+                className={`min-h-12 rounded-[12px] border text-[13px] font-bold ${lang === code ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-surface text-ink"}`}
+              >
+                {txt}
+              </button>
+            ))}
+          </div>
+          <Link href="/mula" className="flex min-h-12 items-center justify-between rounded-[14px] bg-teduh-soft px-3 py-1.5 text-[13px] font-semibold text-teduh">
+            <span>{t("startSetup", undefined, lang)}</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      )}
+      {gpsWarn && p && !p.simulated && (
+        <button
+          type="button"
+          onClick={() => settings.current?.showModal()}
+          className="mx-3 mb-2 flex min-h-12 w-[calc(100%-24px)] items-center rounded-[14px] bg-[#FEF6D8] px-3 py-2 text-left text-[12px] font-semibold text-[#9A4B00]"
+        >
+          {t("areaFallbackNote", { area: label }, lang)}
+        </button>
       )}
       {p?.simulated && <p role="status" className="mx-3 mb-2 rounded-[14px] bg-[#FFF4CC] px-3 py-2 text-[13px] font-semibold text-ink">{t("simBanner", undefined, lang)}</p>}
       {view?.offline && <p role="status" className="mx-3 mb-2 rounded-[14px] bg-line px-3 py-2 text-[13px] font-semibold">{t("offlineBanner", undefined, lang)}</p>}
       {p ? (
         <>
-          <div className="px-3"><RiskCard p={p} locationLabel={label} lang={lang} /></div>
+          <div className="px-3"><RiskCard p={p} locationLabel={label} lang={lang} onPickLocation={() => settings.current?.showModal()} /></div>
           <RestStrip p={p} sim={sim} onSim={() => setSim((s) => !s)} lang={lang} />
           <Stats p={p} lang={lang} sim={sim} />
-          <Tiles p={p} lang={lang} />
+          <Tiles p={p} lang={lang} shiftActive={Boolean(shiftStart)} />
           <div className="mx-3 mt-2">
             <button
               type="button"

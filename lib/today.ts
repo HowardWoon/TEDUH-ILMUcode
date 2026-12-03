@@ -8,6 +8,7 @@ import { alertTemplate, explainTemplate, phraseAlert, type Lang, type Phrased, t
 import { planRest, type Slot } from "@/lib/rehat";
 import { assessRisk, LEVEL_LABEL, type EscalationReason, type Level } from "@/lib/risk";
 import { loadSpots, nearestSpot, type NearestSpot, type Spot } from "@/lib/spots";
+import { findNearbyOsmSpots, reverseAreaName, forwardAreaSearch } from "@/lib/osm";
 import { getWeather, type CachedWeather, type Weather, type WeatherSlot } from "@/lib/weather";
 
 export const DEFAULT_LOCATION = { lat: 3.1073, lon: 101.6067, label: "Petaling Jaya" } as const;
@@ -272,11 +273,11 @@ export async function buildToday(
     }
   }
 
-  // Exposure: drain from active shift start (or shift start during shift hours), recharging if rider logged a rest.
-  const drainStart = q.activeFromMin ?? q.shiftStartMin;
+  // Exposure: drain from active shift start when riding (or simulate morning-to-noon); default 100% before shift starts.
+  const drainStart = q.activeFromMin ?? (q.simulate ? q.shiftStartMin : undefined);
   const pastIdx = slots.findIndex((s) => s.startMin >= nowMin);
-  const pastAll = q.activeFromMin === undefined && pastIdx === -1 ? [] : pastIdx === -1 ? slots : slots.slice(0, pastIdx);
-  const past = pastAll.filter((s) => s.startMin >= drainStart);
+  const pastAll = drainStart === undefined ? [] : pastIdx === -1 ? slots : slots.slice(0, pastIdx);
+  const past = drainStart === undefined ? [] : pastAll.filter((s) => s.startMin >= drainStart);
   const restIdx = new Set<number>();
   if (q.restedAtMin !== undefined) {
     past.forEach((s, i) => {
@@ -343,7 +344,7 @@ export async function buildToday(
   };
 }
 
-/** Gathers weather (or the fixed SIMULASI noon) and builds the payload. Never throws on a weather failure. */
+/** Gathers weather, live reverse-geocoded area & nearby OSM spots (or SIMULASI noon). Never throws. */
 export async function getToday(
   q: TodayQuery,
   earnings: HourlyRow[] | null,
@@ -356,6 +357,31 @@ export async function getToday(
     const weather: CachedWeather = { grid: "simulated", fetchedAt: noon.toISOString(), weather: simulatedWeather(date) };
     return buildToday(q, { now: noon, weather, earnings, spots: loadSpots() }, opts);
   }
-  const weather = await getWeather(q.lat, q.lon, now);
-  return buildToday(q, { now, weather, earnings, spots: loadSpots() }, opts);
+
+  let resolvedQ = q;
+  if (
+    !process.env.VITEST &&
+    q.locationSource === "default" &&
+    q.areaLabel &&
+    !findArea(q.areaLabel) &&
+    q.lat === DEFAULT_LOCATION.lat &&
+    q.lon === DEFAULT_LOCATION.lon
+  ) {
+    const matches = await forwardAreaSearch(q.areaLabel);
+    if (matches[0]) {
+      resolvedQ = { ...q, lat: matches[0].lat, lon: matches[0].lon, areaLabel: matches[0].name };
+    }
+  }
+
+  const [weather, osmSpots, revLabel] = await Promise.all([
+    getWeather(resolvedQ.lat, resolvedQ.lon, now),
+    findNearbyOsmSpots(resolvedQ.lat, resolvedQ.lon),
+    resolvedQ.locationSource === "gps" && !resolvedQ.areaLabel
+      ? reverseAreaName(resolvedQ.lat, resolvedQ.lon)
+      : Promise.resolve(resolvedQ.areaLabel ?? null),
+  ]);
+
+  const spots = [...loadSpots(), ...osmSpots];
+  const finalQ = revLabel ? { ...resolvedQ, areaLabel: revLabel } : resolvedQ;
+  return buildToday(finalQ, { now, weather, earnings, spots }, opts);
 }

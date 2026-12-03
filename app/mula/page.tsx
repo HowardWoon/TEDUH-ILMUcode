@@ -4,8 +4,10 @@ import { useState } from "react";
 import { AREAS } from "@/lib/areas";
 import { authHeaders, getOrCreateToken } from "@/lib/deviceToken";
 import { t, type UiLang } from "@/lib/i18n";
+import { getLiveCoords, writeAreaCoords, writeCachedCoords } from "@/lib/locationClient";
 import { DEFAULT_PREFS, type Experience, type Prefs } from "@/lib/prefs";
 import { usePrefs } from "@/lib/usePrefs";
+import { AreaSearch } from "@/components/AreaSearch";
 import { subscribePush } from "@/components/SettingsSheet";
 import { AwningIcon } from "@/components/icons";
 
@@ -33,23 +35,17 @@ export default function OnboardingPage() {
     router.push("/");
   }
 
-  function requestGps() {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGpsStatus(t("gpsDenied", undefined, lang));
-      return;
-    }
+  async function requestGps() {
     setGpsStatus(t("locatingGps", undefined, lang));
-    navigator.geolocation.getCurrentPosition(
-      () => {
-        setDraft((d) => ({ ...d, useGps: true }));
-        setGpsStatus(t("gpsOk", undefined, lang));
-      },
-      () => {
-        setDraft((d) => ({ ...d, useGps: false }));
-        setGpsStatus(t("gpsDenied", undefined, lang));
-      },
-      { timeout: 6000 },
-    );
+    const res = await getLiveCoords({ force: true });
+    if (res.ok) {
+      writeAreaCoords(null);
+      setDraft((d) => ({ ...d, useGps: true, area: null }));
+      setGpsStatus(t("gpsOk", undefined, lang));
+    } else {
+      setDraft((d) => ({ ...d, useGps: false }));
+      setGpsStatus(t("gpsDenied", undefined, lang));
+    }
   }
 
   return (
@@ -90,17 +86,34 @@ export default function OnboardingPage() {
         {step === 2 && (
           <section className="space-y-3">
             <h1 className="font-[family-name:var(--font-display)] text-[24px]">{t("areaLabel", undefined, lang)}</h1>
-            <button type="button" onClick={requestGps} className="min-h-14 w-full rounded-[16px] bg-teduh text-[16px] font-bold text-white">
+            <button type="button" onClick={() => void requestGps()} className="min-h-14 w-full rounded-[16px] bg-teduh text-[16px] font-bold text-white">
               {t("useGpsLabel", undefined, lang)}
             </button>
             {gpsStatus && <p className="text-[13px] font-semibold text-teduh">{gpsStatus}</p>}
             <p className="text-[13px] font-semibold text-ink2">{t("orPickArea", undefined, lang)}</p>
+            <AreaSearch
+              lang={lang}
+              onSelect={(m) => {
+                writeAreaCoords(m);
+                writeCachedCoords(null);
+                setDraft((d) => ({ ...d, area: m.name, useGps: false }));
+                setGpsStatus(null);
+              }}
+            />
+            {draft.area && !draft.useGps && (
+              <p className="text-[13px] font-semibold text-teduh">{draft.area}</p>
+            )}
             <div className="grid grid-cols-2 gap-2">
-              {AREAS.map((a) => (
+              {AREAS.slice(0, 12).map((a) => (
                 <button
                   key={a.id}
                   type="button"
-                  onClick={() => setDraft((d) => ({ ...d, area: a.name, useGps: false }))}
+                  onClick={() => {
+                    writeAreaCoords(null);
+                    writeCachedCoords(null);
+                    setDraft((d) => ({ ...d, area: a.name, useGps: false }));
+                    setGpsStatus(null);
+                  }}
                   className={`min-h-12 rounded-[14px] border px-3 text-[14px] font-semibold ${draft.area === a.name && !draft.useGps ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-bg"}`}
                 >
                   {a.name}

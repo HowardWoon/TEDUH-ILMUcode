@@ -194,6 +194,13 @@ const ms = {
   batteryTipTitle: "Tip bateri telefon & Skrin Utama:",
   batteryTipAndroid: "Android (Xiaomi / Samsung / Oppo / Vivo): tetapkan bateri pelayar kepada Tiada sekatan.",
   batteryTipIos: "iPhone Safari: tekan ikon Kongsi → Tambah ke Skrin Utama untuk notifikasi PWA.",
+  areaFallbackNote: "GPS tidak aktif — guna kawasan: {area}. Ketik lokasi untuk tukar.",
+  detectGpsBtn: "Kesan lokasi GPS sekarang",
+  searchAreaPh: "Cari bandar / kawasan (cth: Cyberjaya, Penang, UM)",
+  noSearchResults: "Tiada kawasan ditemui.",
+  osmTag: "Peta OSM",
+  batteryStartHint: "Tekan Mula Syif untuk kira haba sepanjang syif",
+  quickLangLabel: "Bahasa / Language:",
 } as const;
 
 export type StringKey = keyof typeof ms;
@@ -391,6 +398,13 @@ const en: Record<StringKey, string> = {
   batteryTipTitle: "Phone battery & Home Screen tips:",
   batteryTipAndroid: "Android (Xiaomi / Samsung / Oppo / Vivo): set browser battery usage to Unrestricted.",
   batteryTipIos: "iPhone Safari: tap Share → Add to Home Screen to enable PWA notifications.",
+  areaFallbackNote: "GPS unavailable — showing weather for {area}. Tap location to change.",
+  detectGpsBtn: "Detect my GPS location now",
+  searchAreaPh: "Search area / town (e.g. Cyberjaya, Penang, UM)",
+  noSearchResults: "No matching area found.",
+  osmTag: "OSM map",
+  batteryStartHint: "Tap Start Shift to track heat drain",
+  quickLangLabel: "Language:",
 };
 
 const zh: Record<StringKey, string> = {
@@ -586,6 +600,13 @@ const zh: Record<StringKey, string> = {
   batteryTipTitle: "手机电池与主屏幕提示：",
   batteryTipAndroid: "Android（小米 / 三星 / Oppo / Vivo）：请将浏览器省电策略设为「无限制」。",
   batteryTipIos: "iPhone Safari：点击分享图标 →「添加到主屏幕」，即可开启通知推送。",
+  areaFallbackNote: "未启用 GPS — 当前显示「{area}」天气，点击上方位置可更改。",
+  detectGpsBtn: "立即获取 GPS 定位",
+  searchAreaPh: "搜索地区（如 Cyberjaya、Penang、UM）",
+  noSearchResults: "未找到匹配地区。",
+  osmTag: "OSM 地图",
+  batteryStartHint: "点击「开始班次」开始计算耗电",
+  quickLangLabel: "语言 / Language:",
 };
 
 const ta: Record<StringKey, string> = {
@@ -781,6 +802,13 @@ const ta: Record<StringKey, string> = {
   batteryTipTitle: "தொலைபேசி பேட்டரி & முகப்புத் திரை குறிப்புகள்:",
   batteryTipAndroid: "Android (Xiaomi / Samsung / Oppo / Vivo): உலாவி பேட்டரி அமைப்பை 'கட்டுப்பாடற்றது' (Unrestricted) என மாற்றவும்.",
   batteryTipIos: "iPhone Safari: Share → Add to Home Screen என்பதைத் தட்டவும் (PWA அறிவிப்புகளுக்கு).",
+  areaFallbackNote: "GPS இல்லை — {area} வானிலை காட்டப்படுகிறது. மாற்ற இடத்தைத் தட்டவும்.",
+  detectGpsBtn: "தற்போதைய GPS இடத்தைக் கண்டறி",
+  searchAreaPh: "பகுதியைத் தேடு (எ.கா: Cyberjaya, Penang, UM)",
+  noSearchResults: "பொருந்தும் பகுதி இல்லை.",
+  osmTag: "OSM வரைபடம்",
+  batteryStartHint: "கணக்கிட 'பணி தொடங்கு'-ஐ அழுத்தவும்",
+  quickLangLabel: "மொழி / Language:",
 };
 
 export const STRINGS: Record<UiLang, Record<StringKey, string>> = { ms, en, zh, ta };
