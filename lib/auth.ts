@@ -43,3 +43,24 @@ export async function verifyDevice(req: Request): Promise<DeviceContext> {
     return { kind: "anonymous", reason: "db_error" };
   }
 }
+
+/** Auto-registers a valid unknown 32-byte device token so riders who skip /mula still persist data. */
+export async function ensureDevice(req: Request): Promise<DeviceContext> {
+  const ctx = await verifyDevice(req);
+  if (ctx.kind === "device" || ctx.reason !== "unknown_device") return ctx;
+  const bytes = parseBearer(req.headers.get("authorization"));
+  const db = getSupabaseAdmin();
+  if (!bytes || !db) return ctx;
+  const tokenHash = hashToken(bytes);
+  try {
+    const { data, error } = await db
+      .from("users")
+      .upsert({ token_hash: tokenHash }, { onConflict: "token_hash" })
+      .select("id")
+      .single();
+    if (error || !data) return { kind: "anonymous", reason: "db_error" };
+    return { kind: "device", userId: data.id as string, tokenHash };
+  } catch {
+    return { kind: "anonymous", reason: "db_error" };
+  }
+}

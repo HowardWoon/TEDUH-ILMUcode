@@ -58,8 +58,13 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
   }, [prefs]);
 
   const lang: UiLang = draft.lang;
+  const badShift = draft.shiftEnd <= draft.shiftStart;
 
   async function handleSave() {
+    if (badShift) {
+      setStatus(t("shiftOrderError", undefined, lang));
+      return;
+    }
     updatePrefs(draft);
     try { localStorage.setItem(VOICE_SPEED_KEY, String(speed)); } catch { /* ignore */ }
     await fetch("/api/user", {
@@ -78,6 +83,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
       localStorage.removeItem("teduh.prefs");
       localStorage.removeItem("teduh.today");
       localStorage.removeItem("teduh.shift");
+      localStorage.removeItem("teduh.restAt");
       localStorage.removeItem("teduh.earnings");
       localStorage.setItem(TOKEN_KEY, newToken());
     } catch { /* ignore */ }
@@ -203,9 +209,10 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
           {t("notifyLabel", undefined, lang)}: {draft.notify ? "ON" : "OFF"}
         </button>
 
-        <button type="button" onClick={() => void handleSave()} className="min-h-12 w-full rounded-[14px] bg-teduh text-[16px] font-bold text-white">
+        <button type="button" disabled={badShift} onClick={() => void handleSave()} className="min-h-12 w-full rounded-[14px] bg-teduh text-[16px] font-bold text-white disabled:opacity-50">
           {t("saveSettings", undefined, lang)}
         </button>
+        {badShift && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
 
         {!confirmDel ? (
           <button type="button" onClick={() => setConfirmDel(true)} className="min-h-12 w-full rounded-[14px] border border-[#C21F1F] text-[15px] font-bold text-[#C21F1F]">

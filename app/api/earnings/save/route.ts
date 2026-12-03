@@ -1,5 +1,5 @@
 // GET/POST /api/earnings/save — stores hourly totals only (screenshots are never saved) and returns Gamma-Poisson posterior.
-import { verifyDevice } from "@/lib/auth";
+import { ensureDevice, verifyDevice } from "@/lib/auth";
 import { hourlyTotals, posterior, validateOrders, type HourlyRow, type OrderRow } from "@/lib/earnings";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { mytClock } from "@/lib/today";
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
 
   const hourly = hourlyTotals(rows);
   const localHourly: HourlyRow[] = hourly.map((h) => ({ date, ...h }));
-  const device = await verifyDevice(req);
+  const device = await ensureDevice(req);
   const db = getSupabaseAdmin();
 
   if (device.kind !== "device" || !db) {

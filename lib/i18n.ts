@@ -171,6 +171,18 @@ const ms = {
   micUnsupported: "Mikrofon tidak disokong pada pelayar ini. Sila taip di bawah.",
   micDenied: "Kebenaran mikrofon ditolak. Sila taip di bawah.",
   holdLonger: "Tahan butang lebih lama (> 0.5 saat) untuk bercakap.",
+  shiftOrderError: "Masa tamat syif mesti selepas masa mula syif.",
+  locatingGps: "Mengesan lokasi...",
+  gpsOk: "Lokasi (~1 km) dibenarkan.",
+  gpsDenied: "GPS tidak dibenarkan — guna kawasan pilihan.",
+  invalidRowsHint: "Semak baris bertanda merah: masa mesti HH:MM dan jumlah RM1–RM100.",
+  emptyTranscript: "Tiada suara dikesan. Cuba tahan lebih lama atau taip soalan.",
+  audioTooLarge: "Rakaman terlalu panjang (had 15 saat). Sila cuba lagi.",
+  qChipRest: "Bila boleh rehat?",
+  qChipHeat: "Tahap panas sekarang?",
+  qChipSpot: "Tempat teduh dekat?",
+  replayAudio: "Dengar semula",
+  noPlanHint: "Syif hari ini sudah tamat. Cuba Simulasi Tengahari untuk pratonton.",
 } as const;
 
 export type StringKey = keyof typeof ms;
@@ -345,6 +357,18 @@ const en: Record<StringKey, string> = {
   micUnsupported: "Microphone is not supported here. Please type below.",
   micDenied: "Microphone permission denied. Please type below.",
   holdLonger: "Hold the button longer (> 0.5 s) while speaking.",
+  shiftOrderError: "Shift end time must be after shift start time.",
+  locatingGps: "Detecting location...",
+  gpsOk: "Location (~1 km) enabled.",
+  gpsDenied: "GPS unavailable — using your selected area.",
+  invalidRowsHint: "Check highlighted cells: time must be HH:MM and amount RM1–RM100.",
+  emptyTranscript: "No speech detected. Hold longer or type your question.",
+  audioTooLarge: "Recording too long (max 15 s). Please try again.",
+  qChipRest: "When can I rest?",
+  qChipHeat: "Current heat level?",
+  qChipSpot: "Nearest shade?",
+  replayAudio: "Play again",
+  noPlanHint: "Today's shift has ended. Try Noon Simulation to preview.",
 };
 
 const zh: Record<StringKey, string> = {
@@ -517,6 +541,18 @@ const zh: Record<StringKey, string> = {
   micUnsupported: "当前浏览器不支持麦克风，请在下方输入文字。",
   micDenied: "麦克风权限被拒绝，请在下方输入文字。",
   holdLonger: "请按住按钮超过 0.5 秒再说话。",
+  shiftOrderError: "下班时间必须晚于上班时间。",
+  locatingGps: "正在定位...",
+  gpsOk: "已启用约 1 公里范围定位。",
+  gpsDenied: "无法获取 GPS — 将使用所选区域。",
+  invalidRowsHint: "请检查标红栏位：时间需为 HH:MM，金额需在 RM1–RM100 之间。",
+  emptyTranscript: "未检测到语音，请按住久一点或直接输入文字。",
+  audioTooLarge: "录音过长（上限 15 秒），请重试。",
+  qChipRest: "什么时候可以休息？",
+  qChipHeat: "现在有多热？",
+  qChipSpot: "附近哪里能乘凉？",
+  replayAudio: "重播语音",
+  noPlanHint: "今日班次已结束。可开启「午间模拟」预览方案。",
 };
 
 const ta: Record<StringKey, string> = {
@@ -689,6 +725,18 @@ const ta: Record<StringKey, string> = {
   micUnsupported: "இந்த உலாவியில் மைக்ரோஃபோன் இல்லை. கீழே தட்டச்சு செய்யவும்.",
   micDenied: "மைக்ரோஃபோன் அனுமதி மறுக்கப்பட்டது. கீழே தட்டச்சு செய்யவும்.",
   holdLonger: "பேசும்போது பொத்தானை 0.5 வினாடிக்கு மேல் அழுத்திப் பிடிக்கவும்.",
+  shiftOrderError: "பணி முடிவு நேரம் தொடக்க நேரத்திற்குப் பின் இருக்க வேண்டும்.",
+  locatingGps: "இடம் கண்டறிகிறது...",
+  gpsOk: "தோராய (~1 கிமீ) இடம் அனுமதிக்கப்பட்டது.",
+  gpsDenied: "GPS இல்லை — தேர்ந்தெடுத்த பகுதி பயன்படுத்தப்படும்.",
+  invalidRowsHint: "சிவப்பு கட்டங்களை சரிபார்க்கவும்: நேரம் HH:MM, தொகை RM1–RM100.",
+  emptyTranscript: "குரல் கேட்கவில்லை. மீண்டும் முயற்சிக்கவும் அல்லது தட்டச்சு செய்யவும்.",
+  audioTooLarge: "பதிவு மிக நீளம் (அதிகபட்சம் 15 வினாடி).",
+  qChipRest: "எப்போது ஓய்வு எடுக்கலாம்?",
+  qChipHeat: "இப்போது வெப்ப நிலை என்ன?",
+  qChipSpot: "அருகிலுள்ள நிழல் எங்கே?",
+  replayAudio: "மீண்டும் கேள்",
+  noPlanHint: "இன்றைய பணி நேரம் முடிந்தது. மதிய ஒத்திகையை முயற்சிக்கவும்.",
 };
 
 export const STRINGS: Record<UiLang, Record<StringKey, string>> = { ms, en, zh, ta };

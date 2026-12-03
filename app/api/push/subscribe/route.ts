@@ -1,5 +1,5 @@
 // POST /api/push/subscribe — saves Web Push subscription for an anonymous device token.
-import { verifyDevice } from "@/lib/auth";
+import { ensureDevice } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "bad_subscription" }, { status: 400 });
   }
 
-  const device = await verifyDevice(req);
+  const device = await ensureDevice(req);
   const db = getSupabaseAdmin();
   if (device.kind !== "device" || !db) {
     return Response.json({ subscribed: false, reason: device.kind === "device" ? "unconfigured" : device.reason });

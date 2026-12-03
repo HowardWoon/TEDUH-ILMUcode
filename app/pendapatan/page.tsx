@@ -170,6 +170,10 @@ export default function PendapatanPage() {
                 : t("sumNoTotal", { rm: formatRM(check.sumRM) ?? `RM${check.sumRM}` }, lang)}
           </p>
 
+          {check.errors.length > 0 && (
+            <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("invalidRowsHint", undefined, lang)}</p>
+          )}
+
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={addRow} className="min-h-12 rounded-[14px] border border-line bg-bg font-semibold text-ink">
               {t("addManualRow", undefined, lang)}

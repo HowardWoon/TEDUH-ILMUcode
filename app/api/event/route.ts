@@ -1,6 +1,6 @@
 // POST /api/event — logs safe rider events (app_open, rest, water, unwell_opened, shift_start, shift_end).
 // Never stores health answers or images. Unconfigured-safe when Supabase is missing.
-import { verifyDevice } from "@/lib/auth";
+import { ensureDevice } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "bad_event" }, { status: 400 });
   }
 
-  const device = await verifyDevice(req);
+  const device = await ensureDevice(req);
   const db = getSupabaseAdmin();
   if (device.kind !== "device" || !db) {
     return Response.json({ logged: false, reason: device.kind === "device" ? "unconfigured" : device.reason });

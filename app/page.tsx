@@ -67,8 +67,10 @@ export default function HariIni() {
     if (activeFrom === undefined) {
       try { activeFrom = localStorage.getItem(SHIFT_KEY); } catch { activeFrom = null; }
     }
+    let restedAt: string | null = null;
+    try { restedAt = localStorage.getItem("teduh.restAt"); } catch { restedAt = null; }
     try {
-      const url = todayUrl({ coords: coords.current, simulate, prefs, activeFrom });
+      const url = todayUrl({ coords: coords.current, simulate, prefs, activeFrom, restedAt });
       const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
       if (!res.ok) throw new Error(String(res.status));
       const p = (await res.json()) as TodayPayload;
@@ -136,7 +138,7 @@ export default function HariIni() {
         <button type="button" aria-label={t("settings", undefined, lang)} onClick={() => settings.current?.showModal()} className="grid h-12 w-12 place-items-center rounded-[14px] text-ink2"><GearIcon /></button>
       </header>
       {!hasSaved && (
-        <Link href="/mula" className="mx-3 mb-2 flex min-h-10 items-center justify-between rounded-[14px] bg-teduh-soft px-3 py-1.5 text-[13px] font-semibold text-teduh">
+        <Link href="/mula" className="mx-3 mb-2 flex min-h-12 items-center justify-between rounded-[14px] bg-teduh-soft px-3 py-1.5 text-[13px] font-semibold text-teduh">
           <span>{t("startSetup", undefined, lang)}</span>
           <span aria-hidden="true">→</span>
         </Link>
@@ -147,7 +149,7 @@ export default function HariIni() {
         <>
           <div className="px-3"><RiskCard p={p} locationLabel={label} lang={lang} /></div>
           <RestStrip p={p} sim={sim} onSim={() => setSim((s) => !s)} lang={lang} />
-          <Stats p={p} lang={lang} />
+          <Stats p={p} lang={lang} sim={sim} />
           <Tiles p={p} lang={lang} />
           <div className="mx-3 mt-2">
             <button

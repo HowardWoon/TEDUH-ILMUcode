@@ -34,6 +34,7 @@ describe("parseTodayQuery", () => {
     }
     expect(q("lang=zh").lang).toBe("zh");
     expect(q("lang=ta").lang).toBe("ta");
+    expect(q("restedAt=13:30").restedAtMin).toBe(810);
   });
 });
 

@@ -21,6 +21,7 @@ export default function TungguPage() {
   const [textInput, setTextInput] = useState("");
   const [transcript, setTranscript] = useState<string | null>(null);
   const [replyText, setReplyText] = useState<string | null>(null);
+  const [lastAudio, setLastAudio] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const audioUnlocked = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -35,9 +36,13 @@ export default function TungguPage() {
 
   const fetchToday = useCallback(async () => {
     let activeFrom: string | null = null;
-    try { activeFrom = localStorage.getItem("teduh.shift"); } catch { activeFrom = null; }
+    let restedAt: string | null = null;
     try {
-      const res = await fetch(todayUrl({ coords: null, simulate: false, prefs, activeFrom }), { cache: "no-store", headers: authHeaders() });
+      activeFrom = localStorage.getItem("teduh.shift");
+      restedAt = localStorage.getItem("teduh.restAt");
+    } catch { /* ignore */ }
+    try {
+      const res = await fetch(todayUrl({ coords: null, simulate: false, prefs, activeFrom, restedAt }), { cache: "no-store", headers: authHeaders() });
       if (!res.ok) return;
       const p = (await res.json()) as TodayPayload;
       setToday(p);
@@ -86,6 +91,11 @@ export default function TungguPage() {
     try { localStorage.setItem(MUTE_KEY, next ? "1" : "0"); } catch { /* ignore */ }
   }
 
+  function recordRestTime() {
+    const now = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+    try { localStorage.setItem("teduh.restAt", now); } catch { /* ignore */ }
+  }
+
   async function submitVoice(input: { blob?: Blob; text?: string }) {
     unlockAudio();
     setBusy(true);
@@ -113,11 +123,15 @@ export default function TungguPage() {
       const res = await fetch("/api/voice/ask", { method: "POST", headers: authHeaders(), body: fd });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) {
-        setToast(t("loadFailed", undefined, lang));
+        if (data?.error === "empty_transcript") setToast(t("emptyTranscript", undefined, lang));
+        else if (data?.error === "audio_too_large") setToast(t("audioTooLarge", undefined, lang));
+        else setToast(t("loadFailed", undefined, lang));
         return;
       }
       setTranscript(data.transcript ?? input.text ?? "");
       setReplyText(data.replyText ?? "");
+      setLastAudio(data.audioBase64 ?? null);
+      if (data.logged === "rest") recordRestTime();
       if (data.audioBase64 && !mute) playBase64Mp3(data.audioBase64);
       if (data.openUnwell) unwellRef.current?.showModal();
     } finally {
@@ -127,6 +141,10 @@ export default function TungguPage() {
 
   async function quickLog(type: "water" | "rest") {
     unlockAudio();
+    if (type === "rest") {
+      recordRestTime();
+      void fetchToday();
+    }
     await fetch("/api/event", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders() },
@@ -134,6 +152,8 @@ export default function TungguPage() {
     }).catch(() => null);
     setToast(t(type === "water" ? "loggedWater" : "loggedRest", undefined, lang));
   }
+
+  const quickChips = [t("qChipRest", undefined, lang), t("qChipHeat", undefined, lang), t("qChipSpot", undefined, lang)];
 
   return (
     <main className="min-h-[calc(100dvh-136px)] space-y-3 bg-mode px-3 pt-4 pb-4 text-white">
@@ -167,8 +187,27 @@ export default function TungguPage() {
         <section className="space-y-2 rounded-[18px] bg-white/10 p-3.5 text-[15px]">
           {transcript && <p><b className="text-[#DCEFE6]">{t("youSaid", undefined, lang)}:</b> {transcript}</p>}
           {replyText && <p><b className="text-[#DCEFE6]">{t("teduhSaid", undefined, lang)}:</b> {replyText}</p>}
+          {lastAudio && !mute && (
+            <button type="button" onClick={() => playBase64Mp3(lastAudio)} className="min-h-12 rounded-[12px] border border-white/25 bg-white/10 px-3 text-[13px] font-semibold">
+              {t("replayAudio", undefined, lang)}
+            </button>
+          )}
         </section>
       )}
+
+      <div className="flex flex-wrap gap-1.5">
+        {quickChips.map((q) => (
+          <button
+            key={q}
+            type="button"
+            disabled={busy}
+            onClick={() => void submitVoice({ text: q })}
+            className="min-h-12 rounded-full border border-white/25 bg-white/10 px-3 text-[13px] font-semibold text-white disabled:opacity-50"
+          >
+            {q}
+          </button>
+        ))}
+      </div>
 
       <form
         onSubmit={(e) => {

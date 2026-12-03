@@ -46,7 +46,7 @@ export function EarningsTable({
                     value={r.time}
                     onChange={(e) => onChange(r.id, "time", e.target.value)}
                     placeholder="12:05"
-                    className={`min-h-11 w-full rounded-[10px] border px-2 font-mono text-[15px] ${badTime ? "border-[#C21F1F]" : "border-line bg-bg"}`}
+                    className={`min-h-12 w-full rounded-[10px] border px-2 font-mono text-[15px] ${badTime ? "border-[#C21F1F]" : "border-line bg-bg"}`}
                   />
                 </td>
                 <td className="px-2 py-1.5">
@@ -59,11 +59,11 @@ export function EarningsTable({
                     value={r.amountRM}
                     onChange={(e) => onChange(r.id, "amountRM", e.target.value)}
                     placeholder="6.20"
-                    className={`min-h-11 w-full rounded-[10px] border px-2 font-mono text-[15px] ${badAmt ? "border-[#C21F1F]" : "border-line bg-bg"}`}
+                    className={`min-h-12 w-full rounded-[10px] border px-2 font-mono text-[15px] ${badAmt ? "border-[#C21F1F]" : "border-line bg-bg"}`}
                   />
                 </td>
                 <td className="px-2 py-1.5 text-right">
-                  <button type="button" aria-label="Buang baris" onClick={() => onRemove(r.id)} className="grid h-11 w-11 place-items-center rounded-[10px] text-[18px] font-bold text-ink2">×</button>
+                  <button type="button" aria-label="Buang baris" onClick={() => onRemove(r.id)} className="grid h-12 w-12 place-items-center rounded-[10px] text-[18px] font-bold text-ink2">×</button>
                 </td>
               </tr>
             );

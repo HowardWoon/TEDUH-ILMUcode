@@ -24,6 +24,7 @@ export type TodayQuery = {
   shiftStartMin: number;
   shiftEndMin: number;
   activeFromMin?: number;
+  restedAtMin?: number;
   restMin: 15 | 20 | 30;
   newWorker?: boolean;
   simulate: boolean;
@@ -74,6 +75,8 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
   }
   const activeFromS = p.get("activeFrom");
   const activeFromMin = activeFromS ? toMin(activeFromS) : null;
+  const restedAtS = p.get("restedAt");
+  const restedAtMin = restedAtS ? toMin(restedAtS) : null;
   const areaLabel = p.get("area")?.trim().slice(0, 80) || null;
   if (latS === null && lonS === null && !gridS && areaLabel) {
     const found = findArea(areaLabel);
@@ -93,6 +96,7 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
       shiftStartMin,
       shiftEndMin,
       ...(activeFromMin !== null ? { activeFromMin } : {}),
+      ...(restedAtMin !== null ? { restedAtMin } : {}),
       restMin: restMin as 15 | 20 | 30,
       ...(newWorker ? { newWorker: true } : {}),
       simulate: sim === "noon",
@@ -246,12 +250,18 @@ export async function buildToday(
     }
   }
 
-  // Exposure: drain from active shift start (or shift start during shift hours). After shift end without an active shift, keep at 100%.
+  // Exposure: drain from active shift start (or shift start during shift hours), recharging if rider logged a rest.
   const drainStart = q.activeFromMin ?? q.shiftStartMin;
   const pastIdx = slots.findIndex((s) => s.startMin >= nowMin);
   const pastAll = q.activeFromMin === undefined && pastIdx === -1 ? [] : pastIdx === -1 ? slots : slots.slice(0, pastIdx);
   const past = pastAll.filter((s) => s.startMin >= drainStart);
-  const exposurePct = past.length ? (projectExposure(100, past, SLOT_MIN, new Set()).at(-1) ?? 100) : 100;
+  const restIdx = new Set<number>();
+  if (q.restedAtMin !== undefined) {
+    past.forEach((s, i) => {
+      if (s.startMin >= q.restedAtMin! && s.startMin < q.restedAtMin! + q.restMin) restIdx.add(i);
+    });
+  }
+  const exposurePct = past.length ? (projectExposure(100, past, SLOT_MIN, restIdx).at(-1) ?? 100) : 100;
 
   let plan: TodayPayload["plan"] = null;
   const consecutive = slots.every((s, i) => i === 0 || s.startMin - slots[i - 1].startMin === SLOT_MIN);

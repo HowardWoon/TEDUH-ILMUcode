@@ -1,5 +1,5 @@
 // POST /api/voice/ask — ASR (webm/mp4) or typed text -> agent tools -> guard -> TTS. Never stores audio bytes.
-import { verifyDevice } from "@/lib/auth";
+import { ensureDevice } from "@/lib/auth";
 import type { HourlyRow } from "@/lib/earnings";
 import { answerVoiceQuestion } from "@/lib/ilmu/agent";
 import { asrLangFor, transcribeAudio } from "@/lib/ilmu/asr";
@@ -23,7 +23,7 @@ function audioExtension(mime: string, name: string): string {
 }
 
 export async function POST(req: Request) {
-  const device = await verifyDevice(req);
+  const device = await ensureDevice(req);
   const tokenHash = device.kind === "device" ? device.tokenHash : undefined;
   if (!checkRateLimit(clientRateKey("voice", req, tokenHash), 30, 3600_000)) {
     return Response.json({ error: "rate_limited" }, { status: 429 });

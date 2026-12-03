@@ -18,32 +18,35 @@ export default function OnboardingPage() {
   const [busy, setBusy] = useState(false);
 
   const lang: UiLang = draft.lang;
+  const badShift = step === 3 && draft.shiftEnd <= draft.shiftStart;
 
   async function finish(nextPrefs: Prefs = draft) {
+    const safePrefs = nextPrefs.shiftEnd > nextPrefs.shiftStart ? nextPrefs : { ...nextPrefs, shiftStart: DEFAULT_PREFS.shiftStart, shiftEnd: DEFAULT_PREFS.shiftEnd };
     setBusy(true);
     getOrCreateToken();
-    updatePrefs(nextPrefs);
+    updatePrefs(safePrefs);
     const headers = { "Content-Type": "application/json", ...authHeaders() };
     await Promise.all([
-      fetch("/api/device", { method: "POST", headers, body: JSON.stringify({ lang: nextPrefs.lang }) }).catch(() => null),
-      fetch("/api/user", { method: "POST", headers, body: JSON.stringify(nextPrefs) }).catch(() => null),
+      fetch("/api/device", { method: "POST", headers, body: JSON.stringify({ lang: safePrefs.lang }) }).catch(() => null),
+      fetch("/api/user", { method: "POST", headers, body: JSON.stringify(safePrefs) }).catch(() => null),
     ]);
     router.push("/");
   }
 
   function requestGps() {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGpsStatus("GPS tiada — pilih kawasan di bawah.");
+      setGpsStatus(t("gpsDenied", undefined, lang));
       return;
     }
+    setGpsStatus(t("locatingGps", undefined, lang));
     navigator.geolocation.getCurrentPosition(
       () => {
         setDraft((d) => ({ ...d, useGps: true }));
-        setGpsStatus("Lokasi dibundarkan ~1 km dibenarkan.");
+        setGpsStatus(t("gpsOk", undefined, lang));
       },
       () => {
         setDraft((d) => ({ ...d, useGps: false }));
-        setGpsStatus("GPS ditolak — guna kawasan pilihan anda.");
+        setGpsStatus(t("gpsDenied", undefined, lang));
       },
       { timeout: 6000 },
     );
@@ -80,6 +83,7 @@ export default function OnboardingPage() {
                 </button>
               ))}
             </div>
+            {badShift && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
           </section>
         )}
 
@@ -103,6 +107,7 @@ export default function OnboardingPage() {
                 </button>
               ))}
             </div>
+            {badShift && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
           </section>
         )}
 
@@ -148,6 +153,7 @@ export default function OnboardingPage() {
                 ))}
               </div>
             </div>
+            {badShift && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
           </section>
         )}
 
@@ -172,6 +178,7 @@ export default function OnboardingPage() {
                 <li>iPhone Safari: tekan ikon Kongsi → <b>Tambah ke Skrin Utama</b> untuk notifikasi PWA.</li>
               </ul>
             </div>
+            {badShift && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}
           </section>
         )}
       </div>
@@ -181,7 +188,7 @@ export default function OnboardingPage() {
           {t("skip", undefined, lang)}
         </button>
         {step < 4 ? (
-          <button type="button" onClick={() => setStep((s) => s + 1)} className="min-h-12 rounded-[14px] bg-teduh font-bold text-white">
+          <button type="button" disabled={badShift} onClick={() => setStep((s) => s + 1)} className="min-h-12 rounded-[14px] bg-teduh font-bold text-white disabled:opacity-50">
             {t("next", undefined, lang)}
           </button>
         ) : (
