@@ -1,0 +1,11 @@
+# ILMUcode log
+
+One line per feature: `<date> | <feature> | <tool that wrote it>`.
+
+2026-12-03 | Repo scaffold (Next.js 15, TypeScript, Tailwind, ESLint, shadcn/ui, dependencies) | written by Claude Code (Anthropic)
+2026-12-03 | Pre-commit secret guard (.githooks/pre-commit) | written by Claude Code (Anthropic)
+2026-12-03 | ILMU client (8 s timeout, 1 retry, ilmu_logs hook, daily budget breaker) + tests | written by Claude Code (Anthropic)
+2026-12-03 | Supabase service-role client + GET /api/health | written by Claude Code (Anthropic)
+2026-12-03 | ILMU smoke script (scripts/ilmu-smoke.ts) | written by Claude Code (Anthropic)
+2026-12-03 | VAPID + CRON_SECRET generator (scripts/gen-secrets.mjs) | written by Claude Code (Anthropic)
+2026-12-03 | Vitest setup + placeholder home page | written by Claude Code (Anthropic)
