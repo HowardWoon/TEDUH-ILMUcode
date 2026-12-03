@@ -199,12 +199,12 @@ function guarded(text: string, f: PhraseFacts, lang: Lang): string {
 
 /** Ensures ILMU replied in the requested language rather than defaulting to Malay or mixing scripts. */
 export function matchesLang(text: string, lang: Lang): boolean {
-  if (lang === "zh") return /[\u4e00-\u9fff]{2,}/.test(text);
-  if (lang === "ta") return /[\u0b80-\u0bff]{2,}/.test(text);
-  if (lang === "en") {
-    return !/\b(haba|panas|rehat|lembap|minum|sikit|risiko|tahap|anda|suhu|kerana|jika|tiada|sekarang|sahaja|sejuk)\b/i.test(text);
-  }
-  return !/[\u4e00-\u9fff\u0b80-\u0bff]/.test(text) && !/\b(feels like|heat risk|drink water|strong sun|because your sales)\b/i.test(text);
+  const hasMalay = /\b(haba|panas|rehat|lembap|minum|sikit|risiko|tahap|anda|suhu|kerana|jika|tiada|sekarang|sahaja|sejuk)\b/i.test(text);
+  const hasEnglish = /\b(feels like|heat risk|drink water|strong sun|because your sales|high risk|caution|rest at)\b/i.test(text);
+  if (lang === "zh") return /[\u4e00-\u9fff]{4,}/.test(text) && !hasMalay && !hasEnglish;
+  if (lang === "ta") return /[\u0b80-\u0bff]{4,}/.test(text) && !hasMalay && !hasEnglish;
+  if (lang === "en") return !hasMalay && !/[\u4e00-\u9fff\u0b80-\u0bff]/.test(text);
+  return !/[\u4e00-\u9fff\u0b80-\u0bff]/.test(text) && !hasEnglish;
 }
 
 const LANG_NAME: Record<Lang, string> = {
@@ -238,7 +238,7 @@ async function phrase(kind: "alert" | "explain", f: PhraseFacts, lang: Lang, tem
         max_tokens: kind === "alert" ? 80 : 180,
         messages: [
           { role: "system", content: PROMPT[kind](lang) },
-          { role: "user", content: JSON.stringify(f) },
+          { role: "user", content: JSON.stringify({ ...f, levelLabel: LEVEL_WORDS[f.level][lang] }) },
         ],
       }),
     { lang },

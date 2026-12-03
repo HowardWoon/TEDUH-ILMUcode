@@ -141,7 +141,7 @@ try {
 
   // Test neutral rest result (no tick) -> never says Bagus/selamat
   await dlg.getByRole("button", { name: "Semak" }).click();
-  await dlg.getByText("Tiada tanda bahaya dipilih", { exact: false }).waitFor({ timeout: 5000 });
+  await dlg.getByText("Rehat di tempat teduh dan minum air", { exact: false }).waitFor({ timeout: 5000 });
   check(!/bagus|selamat|\bsafe/i.test(await dlg.innerText()), "UnwellOverlay: neutral result contains no reassurance words");
   await dlg.getByRole("button", { name: "Tutup" }).click();
 
