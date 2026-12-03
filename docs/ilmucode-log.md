@@ -9,3 +9,4 @@ One line per feature: `<date> | <feature> | <tool that wrote it>`.
 2026-12-03 | ILMU smoke script (scripts/ilmu-smoke.ts) | written by Claude Code (Anthropic)
 2026-12-03 | VAPID + CRON_SECRET generator (scripts/gen-secrets.mjs) | written by Claude Code (Anthropic)
 2026-12-03 | Vitest setup + placeholder home page | written by Claude Code (Anthropic)
+2026-12-03 | lib/risk.ts heat engine (NOAA HI, OSHA bands, one-step escalation, level labels) + tests | written by Claude Code (Anthropic)
