@@ -69,7 +69,7 @@ export default function HariIni() {
 
   return (
     <main className="pb-2">
-      <header className="flex items-center gap-2 px-3 py-2">
+      <header className="flex items-center gap-2 px-3 py-1">
         <span className="flex items-center gap-1.5 text-teduh"><AwningIcon size={26} /><span className="font-[family-name:var(--font-display)] text-[20px]">{t("appName")}</span></span>
         <span className="ml-auto">{p && <DataAgeChip ageMin={view?.ageMin ?? null} stale={stale} />}</span>
         <button type="button" aria-label={t("settings")} onClick={() => settings.current?.showModal()} className="grid h-12 w-12 place-items-center rounded-[14px] text-ink2"><GearIcon /></button>

@@ -18,7 +18,7 @@ export function RiskCard({ p, locationLabel }: { p: TodayPayload; locationLabel:
   const level = k.cannotConfirm ? null : k.level;
   const sun = sunWord(k.solarWm2);
   return (
-    <section aria-label={t("tabToday")} className={`canopy canopy-${level ?? "none"} px-4 pt-4`}>
+    <section aria-label={t("tabToday")} className={`canopy canopy-${level ?? "none"} px-4 pt-3`}>
       {p.simulated && <span className="chip-fact mb-2 inline-block px-3 py-0.5 text-[12px] font-bold">SIMULASI</span>}
       {level === null ? (
         <div className="py-2">
@@ -32,14 +32,14 @@ export function RiskCard({ p, locationLabel }: { p: TodayPayload; locationLabel:
             <p className="flex items-center gap-1 text-[13px] font-semibold"><PinIcon size={16} />{locationLabel}</p>
           </div>
           <p className="mt-1 flex items-baseline gap-2"><span className="font-[family-name:var(--font-display)] text-[58px] leading-none">{r(k.hiC)}°C</span><span className="text-[16px] font-semibold">{t("feelsLike")}</span></p>
-          <ul className="mt-2 flex flex-wrap gap-1.5 text-[13px] font-semibold">
-            {k.tempC !== null && <li className="chip-fact px-3 py-1">{t("temp")} {r(k.tempC)}°C</li>}
-            {k.rhPct !== null && <li className="chip-fact px-3 py-1">{t("humidity")} {r(k.rhPct)}%</li>}
-            {sun && <li className="chip-fact flex items-center gap-1 px-3 py-1"><SunIcon size={14} />{t(SUN_KEY[sun])}</li>}
+          <ul className="mt-1.5 flex flex-wrap gap-1 text-[12px] font-semibold">
+            {k.tempC !== null && <li className="chip-fact px-2.5 py-0.5">{t("temp")} {r(k.tempC)}°C</li>}
+            {k.rhPct !== null && <li className="chip-fact px-2.5 py-0.5">{t("humidity")} {r(k.rhPct)}%</li>}
+            {sun && <li className="chip-fact flex items-center gap-1 px-2.5 py-0.5"><SunIcon size={14} />{t(SUN_KEY[sun])}</li>}
           </ul>
         </>
       )}
-      <div className="mt-3 flex items-center gap-2 rounded-[16px] bg-surface/95 p-2 pl-3 text-ink">
+      <div className="mt-2 flex items-center gap-2 rounded-[16px] bg-surface/95 p-1.5 pl-3 text-ink">
         <p className="flex-1 text-[14px] leading-snug">{p.alertLine.text}</p>
         <button type="button" onClick={() => sheet.current?.showModal()} className="min-h-12 shrink-0 rounded-[14px] bg-teduh px-4 text-[15px] font-bold text-white">{t("why")}</button>
       </div>
@@ -80,7 +80,7 @@ export function RestStrip({ p, sim, onSim }: { p: TodayPayload; sim: boolean; on
   const col = p.plan ? restColumn(f, p.plan.restStart) : -1;
   const n = Math.max(1, f.length);
   return (
-    <section className="mx-3 mt-2 rounded-[18px] bg-surface p-3">
+    <section className="mx-3 mt-2 rounded-[18px] bg-surface px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[15px] font-bold">{t("restTitle")} <span className="text-[12px] font-normal text-ink2">{t("restSub")}</span></h2>
         <button type="button" aria-pressed={sim} onClick={onSim} className="-my-2 flex min-h-12 items-center gap-1.5 text-[12px] font-semibold text-ink2">
@@ -92,7 +92,7 @@ export function RestStrip({ p, sim, onSim }: { p: TodayPayload; sim: boolean; on
         <>
           <div className="relative mt-1">
             {col >= 0 && p.plan && <p className="absolute -top-0.5 text-[12px] font-bold text-teduh" style={{ left: `${(col / n) * 100}%`, transform: col > n / 2 ? "translateX(-60%)" : undefined }}>{t("restAt", { time: p.plan.restStart })}</p>}
-            <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="mt-4 block h-[52px] w-full" aria-hidden="true">
+            <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="mt-3.5 block h-[38px] w-full" aria-hidden="true">
               {col >= 0 && <rect x={col * 10} y={0} width={10} height={50} rx={2} fill="#DCEFE6" />}
               {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
             </svg>
@@ -105,7 +105,7 @@ export function RestStrip({ p, sim, onSim }: { p: TodayPayload; sim: boolean; on
               </li>
             ))}
           </ul>
-          {!rm && <Link href="/pendapatan" className="flex min-h-12 items-center text-[13px] font-semibold text-teduh underline">{t("uploadForRM")}</Link>}
+          {!rm && <Link href="/pendapatan" className="-mb-2 flex min-h-12 items-center text-[13px] font-semibold text-teduh underline">{t("uploadForRM")}</Link>}
         </>
       )}
     </section>
@@ -118,12 +118,12 @@ export function Stats({ p }: { p: TodayPayload }) {
   const loss = formatRM(plan.expectedLossRM);
   const busy = formatRM(plan.busyLossRM);
   const now = plan.minutesUntil <= 0;
-  const tile = "rounded-[16px] bg-surface p-2.5";
-  const big = "block font-[family-name:var(--font-display)] text-[22px] leading-tight";
+  const tile = "rounded-[16px] bg-surface p-2";
+  const big = "block font-[family-name:var(--font-display)] text-[20px] leading-tight";
   return (
     <div className="mx-3 mt-2 grid grid-cols-3 gap-2">
       <div className={tile}><b className={`${big} text-teduh`}>{loss ?? plan.restStart}</b><span className="text-[12px] leading-tight text-ink2">{loss ? t("lossAtRest", { time: plan.restStart }) : t("restAt", { time: plan.restStart })}</span></div>
-      <div className={tile}><b className={`${big} text-[#B13E0A]`}>{busy ?? "–"}</b><span className="text-[12px] leading-tight text-ink2">{busy ? t("lossBusy") : t("uploadForRMSub")}</span></div>
+      <div className={tile}><b className={`${big} text-[#B13E0A]`}>{busy ?? "–"}</b><span className="text-[12px] leading-tight text-ink2">{busy ? t("lossBusy") : t("noRmYet")}</span></div>
       <div className={tile}><b className={big}>{now ? t("restNow") : t("minUntil", { n: plan.minutesUntil })}</b><span className="text-[12px] leading-tight text-ink2">{now ? t("restNowLbl") : t("minUntilLbl")}</span></div>
     </div>
   );
@@ -138,13 +138,13 @@ export function Tiles({ p }: { p: TodayPayload }) {
   const dist = s === null ? "" : s.distanceM < 1000 ? t("distanceM", { n: Math.round(s.distanceM) }) : t("distanceKm", { n: (s.distanceM / 1000).toFixed(1) });
   return (
     <div className="mx-3 mt-2 grid grid-cols-2 gap-2">
-      <div className="rounded-[18px] bg-surface p-3">
+      <div className="rounded-[18px] bg-surface p-2.5">
         <h3 className="text-[13px] font-semibold text-ink2">{t("battery")}</h3>
         <b className="font-[family-name:var(--font-display)] text-[22px]">{pct}%</b>
         <div className="mt-1 h-2.5 rounded-full bg-line"><div className="h-full rounded-full bg-teduh" style={{ width: `${pct}%` }} /></div>
         <p className="mt-1 text-[12px] leading-tight text-ink2">{draining && level ? t("batteryDrain", { level: t(LEVEL_KEY[level]) }) : t("batteryRecharge")}</p>
       </div>
-      <div className="rounded-[18px] bg-surface p-3">
+      <div className="rounded-[18px] bg-surface p-2.5">
         <h3 className="text-[13px] font-semibold text-ink2">{t("nearestSpot")}</h3>
         {s === null ? (
           <><p className="text-[14px] font-semibold leading-tight">{t("noSpot")}</p><p className="mt-1 text-[12px] leading-tight text-ink2">{t("noSpotSub")}</p></>

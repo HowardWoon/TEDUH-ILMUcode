@@ -76,6 +76,7 @@ const ms = {
   earningsSoon: "Imbas tangkapan skrin pendapatan untuk Rehat Murah. Halaman ini sedang dibina.",
   waitSoon: "Mod Tunggu: tanya TEDUH dengan suara semasa menunggu pesanan. Halaman ini sedang dibina.",
   legend: "Petunjuk tahap",
+  noRmYet: "tiada anggaran RM lagi",
 } as const;
 
 export type StringKey = keyof typeof ms;
@@ -155,6 +156,7 @@ const en: Record<StringKey, string> = {
   earningsSoon: "Scan an earnings screenshot for Rehat Murah. This page is being built.",
   waitSoon: "Wait Mode: ask TEDUH by voice while you wait for an order. This page is being built.",
   legend: "Level key",
+  noRmYet: "no RM estimate yet",
 };
 
 export const STRINGS: Record<UiLang, Record<StringKey, string>> = { ms, en };
