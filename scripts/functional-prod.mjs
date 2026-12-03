@@ -73,6 +73,7 @@ try {
   // 4b. Mod Tunggu in Chinese (zh) -> replies in Chinese, HudStrip + placeholder in Chinese
   await page.getByRole("link", { name: "等单", exact: true }).click();
   await page.waitForURL(`${BASE}/tunggu`, { timeout: 10000 });
+  await page.getByText("按住说话", { exact: false }).waitFor({ timeout: 10000 });
   const zhTungguText = await page.locator("main").innerText();
   check(/按住说话/.test(zhTungguText) && /静音/.test(zhTungguText), "zh Mod Tunggu: button and controls in Chinese");
   await page.getByPlaceholder("输入问题", { exact: false }).fill("什么时候可以休息");
@@ -84,6 +85,7 @@ try {
   check(zhVoiceRes.status() === 200 && /[\u4e00-\u9fff]{2,}/.test(zhVoiceJson.replyText) && !/\b(Tahap|Sekarang|Rehat|Minum)\b/i.test(zhVoiceJson.replyText), `zh Mod Tunggu: replied in Chinese (${zhVoiceJson.source})`);
   await page.getByRole("link", { name: "今日", exact: true }).click();
   await page.waitForURL(`${BASE}/`, { timeout: 10000 });
+  await page.locator("section.canopy").waitFor({ timeout: 15000 });
 
   // 5. SettingsSheet: test cancel without saving doesn't change language, then switch to English (en)
   await page.getByRole("button", { name: "设置" }).click();
