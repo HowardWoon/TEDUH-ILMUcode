@@ -67,4 +67,18 @@ create table ilmu_logs (
 create index on events(user_id, at);
 create index on events(type, at);
 create index on ilmu_logs(at);
+
+-- Lock down all tables from public/anon access; server routes use service-role only.
+alter table users enable row level security;
+alter table push_subscriptions enable row level security;
+alter table shifts enable row level security;
+alter table events enable row level security;
+alter table earnings_hourly enable row level security;
+alter table weather_cache enable row level security;
+alter table spots enable row level security;
+alter table ilmu_logs enable row level security;
+
+grant usage on schema public to service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
 -- Retention: delete events older than 30 days (run weekly); "Padam data saya" cascades from users.
