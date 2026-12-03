@@ -21,3 +21,4 @@ One line per feature: `<date> | <feature> | <tool that wrote it>`.
 2026-12-03 | lib/ilmu/phrase.ts alert line + Kenapa? phrasing (ilmu-mini, guard, 140-char cap, BM/EN templates) + tests | written by Claude Code (Anthropic)
 2026-12-03 | lib/today.ts Hari Ini payload (risk, data age, forecast, Rehat Murah plan, exposure, spot, guarded alert/why, SIMULASI noon, cannot-confirm on weather failure) + tests | written by Claude Code (Anthropic)
 2026-12-03 | /api/today route | written by Claude Code (Anthropic)
+2026-12-03 | lib/todayView.ts Hari Ini view helpers (RM format, API URL with 3-dp coords, RM bar heights, rest column, HI scale, sun words, offline cache) + lib/i18n.ts ms/en UI dictionary + tests | written by Claude Code (Anthropic)
