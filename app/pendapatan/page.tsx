@@ -73,7 +73,14 @@ export default function PendapatanPage() {
       const res = await fetch("/api/earnings/scan", { method: "POST", headers: authHeaders(), body: fd });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data || !Array.isArray(data.rows)) {
-        setNotice(data?.error === "unconfigured" ? t("noAiManual", undefined, lang) : t("scanFailed", undefined, lang));
+        const reason: string | undefined = data?.error;
+        const msgKey =
+          reason === "unconfigured" ? "noAiManual"
+          : reason === "rate_limited" ? "scanRateLimited"
+          : reason === "image_too_large" ? "scanTooLarge"
+          : reason === "unsupported_mime" ? "scanBadType"
+          : "scanFailed";
+        setNotice(t(msgKey, undefined, lang));
         if (rows.length === 0) addRow();
         return;
       }

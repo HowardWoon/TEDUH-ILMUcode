@@ -45,6 +45,11 @@ export function EarningsTable({
             const warn = r.lowConfidence || badTime || badAmt;
             return (
               <tr key={r.id} className={`border-t border-line ${warn ? "bg-[#FEF6D8]" : ""}`}>
+                {r.lowConfidence && (
+                  <td colSpan={3} className="px-3 pt-2 text-[12px] font-semibold text-[#9A4B00]">
+                    {t("lowConfRow", undefined, lang)}
+                  </td>
+                )}
                 <td className="px-2 py-1.5">
                   <input
                     type="text"
