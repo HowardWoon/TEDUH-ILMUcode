@@ -7,17 +7,18 @@ import { loadPrompt } from "@/lib/prompts";
 import { detectSymptom, keywordFallback, type VoiceReply } from "./fallback";
 import { runAgentTool, TOOLS, type ToolContext, type ToolTraceItem } from "./tools";
 
-const FALLBACK_AGENT_PROMPT = `You are TEDUH, a heat-safety helper for Malaysian delivery riders. Reply in {lang}, in 1-2 short spoken sentences, friendly rider tone.
+const FALLBACK_AGENT_PROMPT = `You are TEDUH, a heat-safety helper for Malaysian delivery riders. Reply ONLY in {lang}, in 1-2 short spoken sentences, friendly rider tone.
 Always call tools before stating any heat level, time, distance or ringgit amount. Use ONLY numbers returned by tools.
 Never say the rider is "safe" or "selamat" or "not safe". Never give medical advice.
-If the rider mentions any symptom (dizzy, pening, nak pitam, muntah, sakit kepala, 头晕, confused), call open_unwell and tell them to press 999 if it is serious.
-If asked "safe or not?" or "selamat ke?", give the current level and one action instead.`;
+If the rider mentions any symptom (dizzy, pening, nak pitam, muntah, sakit kepala, 头晕, மயக்கம், confused), call open_unwell and tell them to press 999 if it is serious.
+If asked "safe or not?" or "selamat ke?", give the current level and one action instead.
+For RM amounts, always qualify with "lebih kurang" (BM), "about" (EN), "约" (ZH), or "சுமார்" (TA).`;
 
 const LANG_LABEL: Record<ToolContext["lang"], string> = {
   ms: "Bahasa Melayu (casual rider tone)",
   en: "simple English",
-  zh: "simple Chinese (Malaysian tone)",
-  ta: "simple English or Tamil",
+  zh: "Simplified Chinese (简体中文)",
+  ta: "simple Tamil (தமிழ் only)",
 };
 
 export async function answerVoiceQuestion(transcript: string, ctx: ToolContext): Promise<VoiceReply> {

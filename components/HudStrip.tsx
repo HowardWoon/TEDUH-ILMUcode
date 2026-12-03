@@ -15,7 +15,7 @@ export function HudStrip({ p, lang }: { p: TodayPayload | null; lang: UiLang }) 
   const lvl = p.risk.cannotConfirm ? null : p.risk.level;
   const dot = lvl ? LEVEL_COLOR[lvl] : "#6B7280";
   return (
-    <section aria-label="Status haba" className="rounded-[18px] bg-white/10 p-3.5 text-white">
+    <section aria-label={t("hudLabel", undefined, lang)} className="rounded-[18px] bg-white/10 p-3.5 text-white">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[18px]">
           <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full" style={{ background: dot }} />

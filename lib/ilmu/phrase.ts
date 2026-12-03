@@ -26,9 +26,9 @@ const rm = (x: number) => `RM${x.toFixed(2)}`;
 const r = (x: number) => String(Math.round(x));
 
 const LEVEL_WORDS: Record<Level, Record<Lang, string>> = {
-  low: { ms: LEVEL_LABEL.low.ms, en: LEVEL_LABEL.low.en, zh: "低", ta: "குறைவு" },
-  caution: { ms: LEVEL_LABEL.caution.ms, en: LEVEL_LABEL.caution.en, zh: "注意", ta: "கவனம்" },
-  high: { ms: LEVEL_LABEL.high.ms, en: LEVEL_LABEL.high.en, zh: "危险", ta: "ஆபத்து" },
+  low: { ms: LEVEL_LABEL.low.ms, en: LEVEL_LABEL.low.en, zh: "低风险", ta: "குறைவு" },
+  caution: { ms: LEVEL_LABEL.caution.ms, en: LEVEL_LABEL.caution.en, zh: "注意防暑", ta: "கவனம்" },
+  high: { ms: LEVEL_LABEL.high.ms, en: LEVEL_LABEL.high.en, zh: "高温危险", ta: "ஆபத்து" },
   very_high: { ms: LEVEL_LABEL.very_high.ms, en: LEVEL_LABEL.very_high.en, zh: "极度危险", ta: "அதி ஆபத்து" },
 };
 
@@ -201,8 +201,8 @@ function guarded(text: string, f: PhraseFacts, lang: Lang): string {
 export function matchesLang(text: string, lang: Lang): boolean {
   const hasMalay = /\b(haba|panas|rehat|lembap|minum|sikit|risiko|tahap|anda|suhu|kerana|jika|tiada|sekarang|sahaja|sejuk)\b/i.test(text);
   const hasEnglish = /\b(feels like|heat risk|drink water|strong sun|because your sales|high risk|caution|rest at)\b/i.test(text);
-  if (lang === "zh") return /[\u4e00-\u9fff]{4,}/.test(text) && !hasMalay && !hasEnglish;
-  if (lang === "ta") return /[\u0b80-\u0bff]{4,}/.test(text) && !hasMalay && !hasEnglish;
+  if (lang === "zh") return (text.match(/[\u4e00-\u9fff]/g)?.length ?? 0) >= 4 && !hasMalay && !hasEnglish;
+  if (lang === "ta") return (text.match(/[\u0b80-\u0bff]/g)?.length ?? 0) >= 4 && !hasMalay && !hasEnglish;
   if (lang === "en") return !hasMalay && !/[\u4e00-\u9fff\u0b80-\u0bff]/.test(text);
   return !/[\u4e00-\u9fff\u0b80-\u0bff]/.test(text) && !hasEnglish;
 }

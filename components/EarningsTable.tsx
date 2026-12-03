@@ -27,7 +27,7 @@ export function EarningsTable({
           <tr>
             <th className="px-3 py-2">{t("timeCol", undefined, lang)}</th>
             <th className="px-3 py-2">{t("rmCol", undefined, lang)}</th>
-            <th className="w-12 px-2 py-2 text-right"><span className="sr-only">Padam</span></th>
+            <th className="w-12 px-2 py-2 text-right"><span className="sr-only">{t("deleteCol", undefined, lang)}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -63,7 +63,7 @@ export function EarningsTable({
                   />
                 </td>
                 <td className="px-2 py-1.5 text-right">
-                  <button type="button" aria-label="Buang baris" onClick={() => onRemove(r.id)} className="grid h-12 w-12 place-items-center rounded-[10px] text-[18px] font-bold text-ink2">×</button>
+                  <button type="button" aria-label={t("removeRow", undefined, lang)} onClick={() => onRemove(r.id)} className="grid h-12 w-12 place-items-center rounded-[10px] text-[18px] font-bold text-ink2">×</button>
                 </td>
               </tr>
             );

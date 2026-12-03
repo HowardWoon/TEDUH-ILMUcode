@@ -68,10 +68,10 @@ export default function OnboardingPage() {
             <h1 className="font-[family-name:var(--font-display)] text-[26px]">{t("langLabel", undefined, lang)}</h1>
             <div className="grid grid-cols-1 gap-2.5">
               {([
-                ["ms", "Bahasa Melayu (Lalai)"],
+                ["ms", "Bahasa Melayu"],
                 ["en", "English"],
                 ["zh", "中文"],
-                ["ta", "தமிழ் (Teks sahaja)"],
+                ["ta", lang === "ta" ? "தமிழ் (உரை மட்டும்)" : lang === "zh" ? "தமிழ்（仅文字）" : lang === "en" ? "தமிழ் (Text only)" : "தமிழ் (Teks sahaja)"],
               ] as const).map(([code, label]) => (
                 <button
                   key={code}
@@ -148,7 +148,7 @@ export default function OnboardingPage() {
                     onClick={() => setDraft((d) => ({ ...d, restMin: m }))}
                     className={`min-h-12 rounded-[14px] border text-[15px] font-bold ${draft.restMin === m ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-bg"}`}
                   >
-                    {m} min
+                    {m} {t("minUnit", undefined, lang)}
                   </button>
                 ))}
               </div>
@@ -172,10 +172,10 @@ export default function OnboardingPage() {
               {draft.notify ? t("notifyAllowed", undefined, lang) : t("notifyAllowBtn", undefined, lang)}
             </button>
             <div className="rounded-[14px] bg-bg p-3 text-[13px] text-ink2">
-              <p className="font-bold text-ink">Tip bateri telefon & Skrin Utama:</p>
+              <p className="font-bold text-ink">{t("batteryTipTitle", undefined, lang)}</p>
               <ul className="mt-1 list-disc space-y-1 pl-4">
-                <li>Android (Xiaomi / Samsung / Oppo / Vivo): tetapkan bateri pelayar kepada <b>Tiada sekatan</b>.</li>
-                <li>iPhone Safari: tekan ikon Kongsi → <b>Tambah ke Skrin Utama</b> untuk notifikasi PWA.</li>
+                <li>{t("batteryTipAndroid", undefined, lang)}</li>
+                <li>{t("batteryTipIos", undefined, lang)}</li>
               </ul>
             </div>
             {badShift && <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("shiftOrderError", undefined, lang)}</p>}

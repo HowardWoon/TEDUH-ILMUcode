@@ -170,7 +170,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
                 onClick={() => setDraft((d) => ({ ...d, restMin: m }))}
                 className={`min-h-12 rounded-[14px] border text-[15px] font-bold ${draft.restMin === m ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-bg"}`}
               >
-                {m} min
+                {m} {t("minUnit", undefined, lang)}
               </button>
             ))}
           </div>
@@ -206,7 +206,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
           }}
           className={`min-h-12 w-full rounded-[14px] border px-3 text-[15px] font-semibold ${draft.notify ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-bg text-ink"}`}
         >
-          {t("notifyLabel", undefined, lang)}: {draft.notify ? "ON" : "OFF"}
+          {t("notifyLabel", undefined, lang)}: {draft.notify ? t("notifyOn", undefined, lang) : t("notifyOff", undefined, lang)}
         </button>
 
         <button type="button" disabled={badShift} onClick={() => void handleSave()} className="min-h-12 w-full rounded-[14px] bg-teduh text-[16px] font-bold text-white disabled:opacity-50">
@@ -232,7 +232,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
 
         <div className="flex flex-wrap justify-between gap-2 pt-2 text-[14px] font-semibold text-teduh">
           <Link href="/privasi" className="underline">{t("privacyLink", undefined, lang)}</Link>
-          <Link href="/mula" className="underline">Onboarding</Link>
+          <Link href="/mula" className="underline">{t("onboardingLink", undefined, lang)}</Link>
           <Link href="/demo" className="underline">{t("demoLink", undefined, lang)}</Link>
           <Link href="/ai" className="underline">{t("aiLink", undefined, lang)}</Link>
         </div>

@@ -28,7 +28,7 @@ export function keywordFallback(transcript: string, today: TodayPayload, lang: F
   const r = today.risk;
   const lvl = r.level
     ? zh
-      ? ({ low: "低", caution: "注意", high: "危险", very_high: "极度危险" } as const)[r.level]
+      ? ({ low: "低风险", caution: "注意防暑", high: "高温危险", very_high: "极度危险" } as const)[r.level]
       : ta
         ? ({ low: "குறைவு", caution: "கவனம்", high: "ஆபத்து", very_high: "அதி ஆபத்து" } as const)[r.level]
         : LEVEL_LABEL[r.level][en ? "en" : "ms"]
@@ -100,7 +100,7 @@ export function keywordFallback(transcript: string, today: TodayPayload, lang: F
           : zh
             ? `最近的遮荫点是 ${s.name}，距离 ${s.distanceM} 米。当前等级：${lvl}${hi ? `，体感 ${hi}` : ""}。`
             : ta
-              ? `அருகிலுள்ள நிழல் ${s.name}, ${s.distanceM} மீ தூரம். நிலை ${lvl}${hi ? `, வெப்பம் ${hi}` : ""}.`
+              ? `அருகிலுள்ள நிழல் ${s.name} (${s.distanceM} மீ தொலைவில்). நிலை: ${lvl}${hi ? `, உணரும் வெப்பம் ${hi}` : ""}.`
               : `Tempat teduh terdekat ialah ${s.name}, ${s.distanceM} m dari sini. Tahap sekarang ${lvl}${hi ? `, terasa ${hi}` : ""}.`,
         toolTrace: [{ tool: "find_spot", ms: 1 }],
         guard: "pass",

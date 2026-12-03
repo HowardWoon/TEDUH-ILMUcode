@@ -47,7 +47,7 @@ try {
   // 2. Language consistency in Chinese (zh): NO mixed English/Malay strings
   const zhText = await page.locator("main").innerText();
   const zhNavText = await page.locator("nav").innerText();
-  check(/体感/.test(zhText) && /今日省钱休息/.test(zhText) && /耐热电量/.test(zhText) && /最近遮荫处/.test(zhText), "zh Hari Ini: core Chinese labels rendered");
+  check(/体感/.test(zhText) && /今日最佳休息/.test(zhText) && /耐热电量/.test(zhText) && /最近遮荫处/.test(zhText), "zh Hari Ini: core Chinese labels rendered");
   check(!/Updated \d+ min ago|Weak sun|Noon Simulation|Heat Battery|Nearest shade|Risiko haba|Minum air/i.test(zhText), `zh Hari Ini: zero mixed EN/BM strings`);
   check(zhNavText.includes("今日") && zhNavText.includes("收入") && zhNavText.includes("等单"), "zh BottomNav: all 3 tabs in Chinese");
   check(/Petronas|Shell/i.test(zhText), "zh Hari Ini: nearest OSM shade spot rendered for Kuala Lumpur");
@@ -64,9 +64,9 @@ try {
   // 4. Test Mula Syif (Start Shift) -> wait for /api/today refresh -> battery stays 100%
   await Promise.all([
     page.waitForResponse((r) => r.url().includes("/api/today") && r.url().includes("activeFrom")),
-    page.getByRole("button", { name: "开始上班" }).click(),
+    page.getByRole("button", { name: "开始班次" }).click(),
   ]);
-  await page.getByText("本次班次自", { exact: false }).waitFor({ timeout: 10000 });
+  await page.getByText("班次自", { exact: false }).waitFor({ timeout: 10000 });
   const afterShiftText = await page.locator("main").innerText();
   check(/100%/.test(afterShiftText), "zh Start Shift: Heat Battery stays 100% on newly started shift");
 
@@ -188,6 +188,12 @@ try {
   await page.getByRole("button", { name: "Tetapan" }).click();
   await page.getByRole("button", { name: "தமிழ்" }).click();
   await page.getByRole("button", { name: /Simpan tetapan|சேமி/ }).click();
+  await page.locator("section.canopy").waitFor({ timeout: 15000 });
+  const taHomeText = await page.locator("main").innerText();
+  check(/சிக்கன ஓய்வு/.test(taHomeText) && !/மலிவான ஓய்வு|Updated \d+ min ago|SIMULASI/i.test(taHomeText), "Tamil Hari Ini: accurate Tamil copy & zero leaked EN/BM/literal strings");
+  await page.goto(`${BASE}/privasi`, { waitUntil: "networkidle" });
+  const privText = await page.locator("main").innerText();
+  check(!/needsNativeReview/i.test(privText) && /தனியுரிமை/.test(privText), "Tamil /privasi: auto-selects Tamil & zero needsNativeReview marker");
   await page.goto(`${BASE}/tunggu`, { waitUntil: "networkidle" });
   await page.getByText("தமிழில் குரல் உள்ளீடு இல்லை", { exact: false }).waitFor({ timeout: 10000 });
   check((await page.getByRole("button", { name: /Hold to talk|Tahan|பேச அழுத்தவும்/ }).count()) === 0, "Tamil /tunggu: HoldToTalk hidden and Tamil text notice shown");

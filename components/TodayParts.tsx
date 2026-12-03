@@ -53,7 +53,7 @@ export function RiskCard({ p, locationLabel, lang = "ms" }: { p: TodayPayload; l
 
   return (
     <section aria-label={t("tabToday", undefined, lang)} className={`canopy canopy-${level ?? "none"} px-4 pt-3 ${level === "very_high" ? "animate-pulse" : ""}`}>
-      {p.simulated && <span className="chip-fact mb-2 inline-block px-3 py-0.5 text-[12px] font-bold">SIMULASI</span>}
+      {p.simulated && <span className="chip-fact mb-2 inline-block px-3 py-0.5 text-[12px] font-bold">{t("simChip", undefined, lang)}</span>}
       {level === null ? (
         <div className="py-2">
           <p className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[24px] leading-tight"><ThermIcon size={28} />{t("cannotConfirm", undefined, lang)}</p>

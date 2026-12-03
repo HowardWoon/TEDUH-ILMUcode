@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { PrefLang } from "@/lib/prefs";
+import { usePrefs } from "@/lib/usePrefs";
 
 const COPY: Record<PrefLang, { title: string; points: string[]; back: string }> = {
   ms: {
@@ -29,31 +30,37 @@ const COPY: Record<PrefLang, { title: string; points: string[]; back: string }> 
     back: "Back to Today",
   },
   zh: {
-    title: "隐私与使用限制 (needsNativeReview)",
+    title: "隐私与使用限制",
     points: [
-      "不收集姓名、电话号码、身份证或银行资料。",
-      "收入截图仅在内存中识别，绝不保存图片。",
-      "健康检查清单答案仅留在本地内存中，从不上传。",
-      "位置四舍五入至约 1 公里范围用于天气与遮荫点查询。",
-      "可随时在设置中点击「删除我的数据」清除全部记录。",
+      "不收集姓名、电话号码、身份证号码或银行账户资料。",
+      "收入截图仅在内存中识别，绝不保存到硬盘或数据库。",
+      "健康检查清单作答仅留在本机内存中，从不上传或存储。",
+      "GPS 位置仅按约 1 公里范围取整（0.01 度），用于查询天气与附近遮荫点。",
+      "活动记录会在 30 天后自动清除，您也可随时在设置中点击「删除我的数据」立即清除。",
       "TEDUH 不是医疗设备。如感不适请立即拨打 999。",
     ],
     back: "返回今日",
   },
   ta: {
-    title: "தனியுரிமை & வரம்புகள் (needsNativeReview)",
+    title: "தனியுரிமை & வரம்புகள்",
     points: [
-      "பெயர், தொலைபேசி எண், அடையாள அட்டை அல்லது வங்கி விவரம் சேகரிக்கப்படாது.",
-      "வருமானப் படங்கள் சேமிக்கப்படுவதில்லை.",
-      "உடல்நலக் கேள்வி பதில்கள் சேமிக்கப்படுவதில்லை.",
-      "TEDUH மருத்துவக் கருவி அல்ல. அவசரத்திற்கு 999 அழைக்கவும்.",
+      "பெயர், தொலைபேசி எண், அடையாள அட்டை அல்லது வங்கி கணக்கு விவரம் சேகரிக்கப்படாது.",
+      "வருமானப் படங்கள் நினைவகத்தில் மட்டுமே படிக்கப்படும்; சேமிக்கப்படாது.",
+      "உடல்நலக் கேள்வி பதில்கள் நினைவகத்தில் மட்டுமே இருக்கும்; சேமிக்கப்படாது.",
+      "வானிலை மற்றும் நிழல் இடங்களை அறிய இடம் ~1 கிமீ அளவிற்கு மட்டும் எடுக்கப்படும்.",
+      "பதிவுகள் 30 நாட்களில் தானாக அழியும், அல்லது அமைப்புகள் → என் தரவை அழி மூலம் உடனே நீக்கலாம்.",
+      "TEDUH மருத்துவக் கருவி அல்ல. உடல்நிலை சரியில்லையெனில் உடனே 999 அழைக்கவும்.",
     ],
-    back: "முகப்புக்குத் திரும்பு",
+    back: "இன்று பக்கத்திற்குத் திரும்பு",
   },
 };
 
 export default function PrivasiPage() {
+  const { prefs } = usePrefs();
   const [lang, setLang] = useState<PrefLang>("ms");
+  useEffect(() => {
+    setLang(prefs.lang);
+  }, [prefs.lang]);
   const c = COPY[lang];
   return (
     <main className="mx-auto min-h-dvh w-full max-w-[480px] px-4 py-6">
