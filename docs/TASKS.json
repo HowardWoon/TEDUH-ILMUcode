@@ -3,16 +3,18 @@
   "deadline": "2026-12-08T11:59:00+08:00",
   "feature_freeze": "2026-12-06T18:00:00+08:00",
   "phases": [
-    {"id": 0, "name": "Setup, ILMU smoke test, live skeleton", "status": "todo",
+    {"id": 0, "name": "Setup, ILMU smoke test, live skeleton", "status": "in_progress",
+     "note": "secrets pending",
      "gates": [
        {"id": "G0.1", "check": "Vercel URL returns 200", "result": null},
        {"id": "G0.2", "check": "npm run smoke:ilmu prints OK for vision, asr, tts, mini, agent with latency", "result": null},
        {"id": "G0.3", "check": "supabase/schema.sql applied; /api/health returns db:ok", "result": null}]},
-    {"id": 1, "name": "Pure logic (TDD): risk, exposure, earnings, rehat, guard", "status": "todo",
+    {"id": 1, "name": "Pure logic (TDD): risk, exposure, earnings, rehat, guard", "status": "done",
      "gates": [
-       {"id": "G1.1", "check": "npm test green: HI 31/70≈37.6, 32/66≈39.0, 34/60≈42.2 (±0.5); band edges; escalation never stacks", "result": null},
-       {"id": "G1.2", "check": "planRest picks min-loss block inside High window; falls back to max-HI slot", "result": null},
-       {"id": "G1.3", "check": "guard rejects invented number and 'selamat untuk bekerja'; accepts '14:15' from facts", "result": null}]},
+       {"id": "G1.1", "check": "npm test green: HI 31/70≈37.6, 32/66≈39.0, 34/60≈42.2 (±0.5); band edges; escalation never stacks", "result": "pass", "evidence": "npm test: Test Files 6 passed (6), Tests 78 passed (78); lib/risk.test.ts covers the 3 HI values, all 6 band edges, sun_and_new_worker = +1 only"},
+       {"id": "G1.2", "check": "planRest picks min-loss block inside High window; falls back to max-HI slot", "result": "pass", "evidence": "npm test -- rehat: Tests 9 passed (9)"},
+       {"id": "G1.3", "check": "guard rejects invented number and 'selamat untuk bekerja'; accepts '14:15' from facts", "result": "pass", "evidence": "npm test -- guard: Tests 16 passed (16)"},
+       {"id": "G1.4", "check": "npm run build exits 0", "result": "pass", "evidence": "next build exit 0 on 2026-12-03"}]},
     {"id": 2, "name": "Hari Ini + /api/today + weather + overlay 999 + onboarding + settings", "status": "todo",
      "gates": [
        {"id": "G2.1", "check": "Home shows real level from Open-Meteo on a phone; data-age chip correct", "result": null},
