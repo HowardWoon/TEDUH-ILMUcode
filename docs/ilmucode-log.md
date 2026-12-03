@@ -14,3 +14,4 @@ One line per feature: `<date> | <feature> | <tool that wrote it>`.
 2026-12-03 | lib/earnings.ts Gamma-Poisson hourly posterior + order validation (HH:MM, RM1-100, sum check in sen) + tests | written by Claude Code (Anthropic)
 2026-12-03 | lib/rehat.ts Rehat Murah planner (min RM loss in High window, max-HI fallback, second rest below 25%) + tests | written by Claude Code (Anthropic)
 2026-12-03 | lib/ilmu/guard.ts hallucination guard (fact-only numbers, safety-verdict ban, fallback) + tests | written by Claude Code (Anthropic)
+2026-12-03 | lib/dataAge.ts data-age rule (fresh <= 30 min, stale <= 60 min, unknown above) + tests | written by Claude Code (Anthropic)
