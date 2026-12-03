@@ -226,7 +226,8 @@ const PROMPT = {
 
 async function phrase(kind: "alert" | "explain", f: PhraseFacts, lang: Lang, template: string): Promise<Phrased> {
   const fallback: Phrased = { text: guarded(template, f, lang), source: "template" };
-  if (f.level === null) return fallback; // nothing for ILMU to phrase when the risk cannot be confirmed
+  const lvl = f.level;
+  if (lvl === null) return fallback; // nothing for ILMU to phrase when the risk cannot be confirmed
   const feature = `phrase_${kind}`;
   const res = await callIlmu(
     feature,
@@ -238,7 +239,7 @@ async function phrase(kind: "alert" | "explain", f: PhraseFacts, lang: Lang, tem
         max_tokens: kind === "alert" ? 80 : 180,
         messages: [
           { role: "system", content: PROMPT[kind](lang) },
-          { role: "user", content: JSON.stringify({ ...f, levelLabel: LEVEL_WORDS[f.level][lang] }) },
+          { role: "user", content: JSON.stringify({ ...f, levelLabel: LEVEL_WORDS[lvl][lang] }) },
         ],
       }),
     { lang },
