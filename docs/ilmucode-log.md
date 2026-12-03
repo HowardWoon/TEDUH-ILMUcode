@@ -27,3 +27,4 @@ One line per feature: `<date> | <feature> | <tool that wrote it>`.
 2026-12-03 | Hari Ini tab UI (canopy risk card, Kenapa sheet, Rehat Murah strip, stats, tiles, simulation toggle, offline cache) | written by Claude Code (Anthropic)
 2026-12-03 | Pendapatan and Tunggu placeholder pages | written by Claude Code (Anthropic)
 2026-12-03 | Playwright UI smoke check for Hari Ini (360/390, simulation) | written by Claude Code (Anthropic)
+2026-12-03 | Font wiring fix (Fira Sans body, Archivo Black display) and short default-area label | written by Claude Code (Anthropic)

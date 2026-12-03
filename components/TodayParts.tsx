@@ -29,7 +29,7 @@ export function RiskCard({ p, locationLabel }: { p: TodayPayload; locationLabel:
         <>
           <div className="flex items-center justify-between gap-3">
             <p className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[30px] leading-none"><ThermIcon size={30} />{t(LEVEL_KEY[level])}</p>
-            <p className="flex items-center gap-1 text-[13px] font-semibold"><PinIcon size={16} />{locationLabel}</p>
+            <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[13px] font-semibold"><PinIcon size={16} /><span className="truncate">{locationLabel}</span></p>
           </div>
           <p className="mt-1 flex items-baseline gap-2"><span className="font-[family-name:var(--font-display)] text-[58px] leading-none">{r(k.hiC)}°C</span><span className="text-[16px] font-semibold">{t("feelsLike")}</span></p>
           <ul className="mt-1.5 flex flex-wrap gap-1 text-[12px] font-semibold">

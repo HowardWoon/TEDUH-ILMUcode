@@ -257,7 +257,7 @@ export async function buildToday(
       lat: q.lat,
       lon: q.lon,
       source: q.locationSource,
-      label: q.locationSource === "default" ? `${DEFAULT_LOCATION.label} (kawasan lalai / default area)` : null,
+      label: null,
     },
     risk,
     forecast,

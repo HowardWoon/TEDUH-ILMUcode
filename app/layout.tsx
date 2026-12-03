@@ -19,8 +19,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ms">
-      <body className={`${archivo.variable} ${fira.variable} antialiased bg-bg text-ink`}>
+    <html lang="ms" className={`${archivo.variable} ${fira.variable}`}>
+      <body className="font-sans antialiased bg-bg text-ink">
         <div className="mx-auto min-h-dvh w-full max-w-[480px]">{children}<BottomBar /></div>
       </body>
     </html>

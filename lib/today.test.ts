@@ -92,7 +92,7 @@ describe("buildToday", () => {
 
   it("labels the default area when location is denied", async () => {
     const t = await buildToday(q(), { now: NOW, weather: null, earnings: null, spots: [] });
-    expect(t.location).toEqual({ lat: 3.1073, lon: 101.6067, source: "default", label: "Petaling Jaya (kawasan lalai / default area)" });
+    expect(t.location).toEqual({ lat: 3.1073, lon: 101.6067, source: "default", label: null });
   });
 });
 
