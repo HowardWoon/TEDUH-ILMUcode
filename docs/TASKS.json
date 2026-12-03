@@ -1,0 +1,46 @@
+{
+  "project": "TEDUH",
+  "deadline": "2026-12-08T11:59:00+08:00",
+  "feature_freeze": "2026-12-06T18:00:00+08:00",
+  "phases": [
+    {"id": 0, "name": "Setup, ILMU smoke test, live skeleton", "status": "todo",
+     "gates": [
+       {"id": "G0.1", "check": "Vercel URL returns 200", "result": null},
+       {"id": "G0.2", "check": "npm run smoke:ilmu prints OK for vision, asr, tts, mini, agent with latency", "result": null},
+       {"id": "G0.3", "check": "supabase/schema.sql applied; /api/health returns db:ok", "result": null}]},
+    {"id": 1, "name": "Pure logic (TDD): risk, exposure, earnings, rehat, guard", "status": "todo",
+     "gates": [
+       {"id": "G1.1", "check": "npm test green: HI 31/70≈37.6, 32/66≈39.0, 34/60≈42.2 (±0.5); band edges; escalation never stacks", "result": null},
+       {"id": "G1.2", "check": "planRest picks min-loss block inside High window; falls back to max-HI slot", "result": null},
+       {"id": "G1.3", "check": "guard rejects invented number and 'selamat untuk bekerja'; accepts '14:15' from facts", "result": null}]},
+    {"id": 2, "name": "Hari Ini + /api/today + weather + overlay 999 + onboarding + settings", "status": "todo",
+     "gates": [
+       {"id": "G2.1", "check": "Home shows real level from Open-Meteo on a phone; data-age chip correct", "result": null},
+       {"id": "G2.2", "check": "Playwright: tel:999 is first element in overlay", "result": null},
+       {"id": "G2.3", "check": "ILMU_API_KEY empty -> Home still shows level, plan, template line", "result": null}]},
+    {"id": 3, "name": "Pendapatan: screenshot -> ILMU Vision -> validate -> table -> posterior", "status": "todo",
+     "gates": [
+       {"id": "G3.1", "check": "Real User screenshot parses; sumMatches true or rows flagged", "result": null},
+       {"id": "G3.2", "check": "No image bytes in DB, logs or disk (grep + schema check)", "result": null},
+       {"id": "G3.3", "check": "Manual entry works with no API key", "result": null}]},
+    {"id": 4, "name": "Mod Tunggu: hold-to-talk -> ASR -> agent tools -> guard -> TTS", "status": "todo",
+     "gates": [
+       {"id": "G4.1", "check": "Roadside voice question answered and spoken, p95 < 5 s", "result": null},
+       {"id": "G4.2", "check": "Symptom word triggers open_unwell overlay", "result": null},
+       {"id": "G4.3", "check": "Works on iPhone Safari (mp4) and Android Chrome (webm)", "result": null}]},
+    {"id": 5, "name": "PWA: sw.js offline shell, push subscribe, cron check", "status": "todo",
+     "gates": [
+       {"id": "G5.1", "check": "Test push arrives on Real User Android phone", "result": null},
+       {"id": "G5.2", "check": "Airplane mode: Home shows last values + age; overlay works", "result": null},
+       {"id": "G5.3", "check": "cron route idempotent (two calls in 1 min -> one push)", "result": null}]},
+    {"id": 6, "name": "/demo, /ai (stats + guard tester), Kenapa?, i18n, eval scripts", "status": "todo",
+     "gates": [
+       {"id": "G6.1", "check": "eval/ocr_eval, asr_eval, guard_eval produce tables", "result": null},
+       {"id": "G6.2", "check": "/ai guard tester rejects '45°C, selamat untuk bekerja'", "result": null}]},
+    {"id": 7, "name": "Hardening, README, CREDITS, release checklist", "status": "todo",
+     "gates": [
+       {"id": "G7.1", "check": "npm run build + Playwright smoke against prod URL green", "result": null},
+       {"id": "G7.2", "check": "No secrets in git history", "result": null},
+       {"id": "G7.3", "check": "README first screen: pitch, live URL, video, test-in-60s", "result": null}]}
+  ]
+}

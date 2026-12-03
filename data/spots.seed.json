@@ -1,0 +1,8 @@
+{
+  "_readme": "Add ONLY spots your team has physically checked as tier 'verified'. Unchecked candidates use tier 'osm' and must not claim shade/seating/water/AC. Delete this example row.",
+  "spots": [
+    {"name": "EXAMPLE — replace", "lat": 3.1100, "lon": 101.6200, "type": "petrol",
+     "tier": "verified", "verified_at": "2026-12-04", "notes": "covered seating, water dispenser",
+     "has_shade": true, "has_seating": true, "has_water": true, "has_ac": false}
+  ]
+}
