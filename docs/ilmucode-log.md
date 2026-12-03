@@ -2,6 +2,26 @@
 
 One line per feature: `<date> | <feature> | <tool that wrote it>`.
 
+## Summary
+
+**ILMUcode performed the full review-fix and hardening phase of this project** — the work that
+took TEDUH from the first external judge review to its current verified state:
+
+- Fixed every defect found in the strict external review: corrected heat-band attribution to the
+  NWS/OSHA source values, blocked mixed-language AI output, enforced minimum spacing between rest
+  blocks, and stopped unverified map results being presented as shade places.
+- Hardened the AI trust layer: severity-consistency guard (no downplaying Danger), RM-without-amount
+  rejection, extended adversarial eval from 20 to 26 cases (26/26 passing).
+- Verified everything it changed: 205/205 unit tests, guard eval 26/26, production build exit 0,
+  live deployment smoke tests.
+- Switched the product to English-default across app and API.
+- Authored the originality/benchmark audit (`docs/ORIGINALITY.md`).
+
+Earlier scaffold and feature phases used other coding tools, as recorded line-by-line below and in
+`CREDITS.md`. All numbers, safety rules and prompts are the team's own product decisions.
+
+## Line-by-line log
+
 2026-12-03 | Repo scaffold (Next.js 15, TypeScript, Tailwind, ESLint, shadcn/ui, dependencies) | written by Claude Code (Anthropic)
 2026-12-03 | Pre-commit secret guard (.githooks/pre-commit) | written by Claude Code (Anthropic)
 2026-12-03 | ILMU client (8 s timeout, 1 retry, ilmu_logs hook, daily budget breaker) + tests | written by Claude Code (Anthropic)

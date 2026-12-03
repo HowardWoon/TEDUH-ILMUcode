@@ -3,7 +3,7 @@
 > **One-line pitch:** TEDUH turns live weather and a rider's own earnings into one clear decision — *rest at 14:15, lose about RM3* — plus a hands-free voice assistant for waiting at pickup spots and a 999-first unwell overlay.
 
 - **Live URL:** https://teduh-eight.vercel.app
-- **GitHub Repo:** https://github.com/HowardWoon/TEDUH
+- **GitHub Repo (submission):** https://github.com/HowardWoon/TEDUH-ILMUcode
 - **Demo Video (≤ 2:00):** _Pending final recording_
 - **Built for:** Malaysian food-delivery rider
 
